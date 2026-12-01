@@ -550,7 +550,7 @@ class ContingentSettings(Base):
     requires_approval          = Column(Boolean, nullable=False, default=True, server_default="1")
     opens_on       = Column(Date, nullable=True)
     closes_on      = Column(Date, nullable=True)
-    lock_roster_after_close    = Column(Boolean, nullable=False, default=True, server_default="1")
+    lock_roster_after_close    = Column(Boolean, nullable=False, default=False, server_default="0")   # off unless the fest wants it: many fests take on-the-spot entries
     # What a visiting college pays. Every number is the fest's own; zero means free
     registration_fee_paise = Column(Integer, nullable=False, default=0, server_default="0")   # once per contingent
     fee_per_member_paise   = Column(Integer, nullable=False, default=0, server_default="0")   # for each person on its list
@@ -932,6 +932,7 @@ class CompetitionSettings(Base):
     fest_id               = Column(Integer, ForeignKey("fests.id"), primary_key=True)
     starting_points       = Column(Integer, nullable=False, default=500, server_default="500")   # what every contingent begins with
     ranking_basis         = Column(String(10), nullable=False, default="total", server_default="total")   # total (the whole balance) | events (only what events earned)
+    college_ranking_basis = Column(String(14), nullable=False, default="points", server_default="points")   # points (add up its contingents' scores) | participation (count the people it entered in events)
     public_leaderboard    = Column(Boolean, nullable=False, default=False, server_default="0")
     default_placing_points = Column(JSON, nullable=True)   # [100, 60, 30]: the usual points for 1st, 2nd, 3rd, offered when an event is made a competition
     default_task_points    = Column(JSON, nullable=True)   # [200, 100, 50]: the usual points for 1st, 2nd, 3rd at a CL meet task

@@ -86,7 +86,7 @@ def update_settings(slug: str, data: schemas.CompetitionSettingsIn, db: Session 
     _staff(db, fest, user)
     row = comp.get_settings(db, fest)
     updates = data.model_dump(exclude_unset=True)
-    for field in ("starting_points", "ranking_basis", "public_leaderboard"):
+    for field in ("starting_points", "ranking_basis", "college_ranking_basis", "public_leaderboard"):
         if updates.get(field) is not None:
             setattr(row, field, updates[field])
     if updates.get("default_placing_points") is not None:
@@ -110,7 +110,7 @@ def leaderboard(slug: str, db: Session = Depends(get_db), user=Depends(get_optio
     rows, colleges = comp.standings(db, fest)
     awards = comp.all_awards(db, fest)
     db.commit()
-    return schemas.LeaderboardOut(ranking_basis=settings.ranking_basis, contingents=rows, colleges=colleges, awards=awards)
+    return schemas.LeaderboardOut(ranking_basis=settings.ranking_basis, college_ranking_basis=settings.college_ranking_basis, contingents=rows, colleges=colleges, awards=awards)
 
 
 # ─── ledger ───────────────────────────────────────────────────────────────────

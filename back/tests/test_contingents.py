@@ -576,17 +576,20 @@ class TestTheRoster(Visiting):
     def test_the_roster_locks_once_registration_has_closed_but_not_for_the_committee(self):
         c = self.open_and_register(closes_on=day(5))
         mid = self.member(c).json()["members"][0]["id"]
-        self.settings(closes_on=day(-1))
+        self.settings(closes_on=day(-1), lock_roster_after_close=True)
         assert self.go("POST", f"/{c['id']}/members", token=self.cl, json={"name": "Late"}).status_code == 400
         assert self.go("DELETE", f"/{c['id']}/members/{mid}", token=self.cl).status_code == 400
         assert self.go("GET", f"/{c['id']}", token=self.cl).json()["roster_open"] is False
         assert self.go("POST", f"/{c['id']}/members", token=self.owner, json={"name": "Committee added"}).status_code == 201
         assert self.go("GET", f"/{c['id']}", token=self.owner).json()["roster_open"] is True
 
-    def test_a_fest_can_keep_the_roster_open_after_closing(self):
+    def test_the_roster_stays_open_after_closing_unless_the_fest_locks_it(self):
         c = self.open_and_register(closes_on=day(5))
-        self.settings(closes_on=day(-1), lock_roster_after_close=False)
+        self.settings(closes_on=day(-1))
+        assert self.go("GET", "/settings").json()["lock_roster_after_close"] is False
         assert self.member(c).status_code == 201
+        self.settings(closes_on=day(-1), lock_roster_after_close=True)
+        assert self.member(c).status_code == 400
 
     def test_a_rejected_contingent_cannot_change_its_roster(self):
         c = self.open_and_register()

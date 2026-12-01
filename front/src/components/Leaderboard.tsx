@@ -15,7 +15,7 @@ export function Leaderboard({ board, festName }: { board: Board; festName: strin
     <section className="card space-y-9 p-8 sm:p-10" aria-label="Leaderboard">
       <div>
         <h2 className="font-display text-3xl font-semibold tracking-tight">Leaderboard</h2>
-        <p className="mt-2 text-mute">How the colleges are doing at {festName}{board.ranking_basis === "events" ? ", counting what each earned in events" : ""}.</p>
+        <p className="mt-2 text-mute">How the colleges are doing at {festName}{board.college_ranking_basis === "participation" ? ", ranked by how many people each entered in events" : board.ranking_basis === "events" ? ", counting what each earned in events" : ""}.</p>
       </div>
 
       {awards.length > 0 && (

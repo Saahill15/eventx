@@ -45,7 +45,7 @@ def get_settings(db: Session, fest: models.Fest) -> models.CompetitionSettings:
 
 def settings_out(row: models.CompetitionSettings) -> schemas.CompetitionSettingsOut:
     return schemas.CompetitionSettingsOut(
-        starting_points=row.starting_points, ranking_basis=row.ranking_basis, public_leaderboard=bool(row.public_leaderboard),
+        starting_points=row.starting_points, ranking_basis=row.ranking_basis, college_ranking_basis=row.college_ranking_basis, public_leaderboard=bool(row.public_leaderboard),
         default_placing_points=list(row.default_placing_points or DEFAULT_PLACING_POINTS),
         default_task_points=list(row.default_task_points or DEFAULT_TASK_POINTS),
     )
@@ -108,6 +108,14 @@ def _rank(items: List[Tuple[object, int]]) -> Dict[object, int]:
     return ranks
 
 
+def participation_counts(db: Session, fest_id: int) -> Dict[int, int]:
+    """How many times each contingent's people took part: one for every person in every confirmed event entry."""
+    counts: Dict[int, int] = {}
+    for e in db.query(models.ContingentEntry).filter(models.ContingentEntry.fest_id == fest_id, models.ContingentEntry.status == "confirmed").all():
+        counts[e.contingent_id] = counts.get(e.contingent_id, 0) + len(e.members)
+    return counts
+
+
 def standings(db: Session, fest: models.Fest) -> Tuple[List[schemas.ContingentStanding], List[schemas.CollegeStanding]]:
     settings = get_settings(db, fest)
     contingents = participants(db, fest.id)
@@ -130,14 +138,16 @@ def standings(db: Session, fest: models.Fest) -> Tuple[List[schemas.ContingentSt
         r.rank = ranks[r.contingent_id]
     rows.sort(key=lambda r: (r.disqualified, r.rank or 10**6, (r.name or r.college_name).lower()))
 
-    # Colleges: every contingent of a college counts toward it
+    # Colleges: every contingent of a college counts toward it, by points or by how many people it entered in events
     groups: Dict[str, dict] = {}
+    by_participation = settings.college_ranking_basis == "participation"
+    entered = participation_counts(db, fest.id) if by_participation else {}
     by_id = {c.id: c for c in contingents}
     for r in ranked:
         c = by_id[r.contingent_id]
         key = f"id:{c.college_id}" if c.college_id else f"name:{c.college_name.strip().lower()}"
         g = groups.setdefault(key, {"college_name": c.college_name, "score": 0, "names": []})
-        g["score"] += r.score
+        g["score"] += entered.get(r.contingent_id, 0) if by_participation else r.score
         g["names"].append(r.name or r.college_name)
     college_ranks = _rank([(k, g["score"]) for k, g in groups.items()])
     colleges = [schemas.CollegeStanding(college_name=g["college_name"], rank=college_ranks[k], score=g["score"], contingents=len(g["names"]), contingent_names=g["names"]) for k, g in groups.items()]

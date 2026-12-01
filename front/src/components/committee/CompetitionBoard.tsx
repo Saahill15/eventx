@@ -81,7 +81,7 @@ function StandingRow({ r, slug, leader, reload }: { r: ContingentStanding; slug:
 /** Where every contingent and every college stands right now. */
 export function StandingsPanel({ slug, people }: { slug: string; people: Contingent[] }) {
   const [board, setBoard] = useState<Leaderboard | null>(null);
-  const load = useCallback(() => { api<Leaderboard>(`/api/fests/${slug}/competition/leaderboard`).then(setBoard).catch(() => setBoard({ ranking_basis: "total", contingents: [], colleges: [], awards: [] })); }, [slug]);
+  const load = useCallback(() => { api<Leaderboard>(`/api/fests/${slug}/competition/leaderboard`).then(setBoard).catch(() => setBoard({ ranking_basis: "total", college_ranking_basis: "points", contingents: [], colleges: [], awards: [] })); }, [slug]);
   useEffect(() => { load(); }, [load]);
   if (!board) return <Skeleton className="h-40" />;
   if (people.length === 0) return <EmptyState title="No contingents are taking part yet" body="Visiting colleges appear here once the committee approves them. Each starts with the fest's starting points." />;
@@ -92,7 +92,7 @@ export function StandingsPanel({ slug, people }: { slug: string; people: Conting
         <ul className="space-y-3">{board.contingents.map((r) => <StandingRow key={r.contingent_id} r={r} slug={slug} leader={people.find((p) => p.id === r.contingent_id)?.leader_name} reload={load} />)}</ul>
       </section>
       <section aria-label="Colleges" className="card overflow-hidden">
-        <div className="flex h-12 items-center border-b border-[var(--ws-border)] px-5"><h2 className="text-[14px] font-semibold">Colleges</h2></div>
+        <div className="flex h-12 items-center border-b border-[var(--ws-border)] px-5"><h2 className="text-[14px] font-semibold">Colleges</h2>{board.college_ranking_basis === "participation" && <span className="ml-2 text-[12px] text-mute">by people entered in events</span>}</div>
         <ul>
           {board.colleges.map((c) => (
             <li key={c.college_name} className="flex items-center gap-3 border-b border-[var(--ws-border)] px-5 py-3 last:border-b-0">
@@ -169,7 +169,7 @@ export function SettingsPanel({ slug }: { slug: string }) {
   const save = (e: React.FormEvent) => {
     e.preventDefault(); setSaved(false);
     const nums = (t: string) => t.split(/[,\s]+/).filter(Boolean).map(Number);
-    run(() => api(`/api/fests/${slug}/competition/settings`, { method: "PUT", body: { starting_points: s.starting_points, ranking_basis: s.ranking_basis, public_leaderboard: s.public_leaderboard, default_placing_points: nums(places), default_task_points: nums(taskPts) } }));
+    run(() => api(`/api/fests/${slug}/competition/settings`, { method: "PUT", body: { starting_points: s.starting_points, ranking_basis: s.ranking_basis, college_ranking_basis: s.college_ranking_basis, public_leaderboard: s.public_leaderboard, default_placing_points: nums(places), default_task_points: nums(taskPts) } }));
   };
   return (
     <form onSubmit={save} className="card max-w-2xl space-y-5 p-6">
@@ -180,6 +180,9 @@ export function SettingsPanel({ slug }: { slug: string }) {
         <Field label="Starting points" hint="What every contingent begins with. Changing it moves everyone's balance by the same amount."><input className="field" type="number" min={0} max={100000} value={s.starting_points} onChange={(e) => setS({ ...s, starting_points: Number(e.target.value) })} /></Field>
         <Field label="The ranking counts" hint="Awards use this.">
           <select className="field" value={s.ranking_basis} onChange={(e) => setS({ ...s, ranking_basis: e.target.value as "total" | "events" })}><option value="total">The whole balance (what is left after bidding)</option><option value="events">Only what events earned</option></select>
+        </Field>
+        <Field label="Colleges are ranked by" hint="Used for the best college award. Participation counts every person a college's contingents entered in an event, once for each event.">
+          <select className="field" value={s.college_ranking_basis} onChange={(e) => setS({ ...s, college_ranking_basis: e.target.value as "points" | "participation" })}><option value="points">Points of all its contingents added up</option><option value="participation">Most people taking part</option></select>
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">

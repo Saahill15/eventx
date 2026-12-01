@@ -600,6 +600,31 @@ class TestAwards(Arena):
         self.c("POST", "/awards", json={"title": "Best College", "basis": "college", "rank": 1})
         assert [w["name"] for w in self.c("GET", "/awards").json()[0]["winners"]] == ["IIT Delhi"]
 
+    def test_colleges_can_be_ranked_by_how_many_people_they_entered(self):
+        assert self.board()["college_ranking_basis"] == "points"
+        self.ids["A2"] = self.approved(self.stranger, "IIT Delhi")
+        self.adjust("A", 300)  # by points IIT Delhi leads
+        event = self.scored_event()
+        db = TestingSessionLocal()
+        fest = db.query(models.Fest).filter(models.Fest.slug == SLUG).first()
+        for key, people in (("A", 1), ("A2", 1), ("B", 3)):
+            ms = [models.ContingentMember(contingent_id=self.ids[key], name=f"{key} person {i}") for i in range(people)]
+            db.add_all(ms); db.flush()
+            entry = models.ContingentEntry(fest_id=fest.id, contingent_id=self.ids[key], event_id=event["id"], status="confirmed")
+            entry.members = [models.ContingentEntryMember(member_id=m.id) for m in ms]
+            db.add(entry)
+        withdrawn = models.ContingentEntry(fest_id=fest.id, contingent_id=self.ids["A"], event_id=event["id"], status="withdrawn")
+        db.add(withdrawn); db.commit(); db.close()
+        self.c("POST", "/awards", json={"title": "Best College", "basis": "college", "rank": 1})
+        assert [w["name"] for w in self.c("GET", "/awards").json()[0]["winners"]] == ["IIT Delhi"]
+        assert self.c("PUT", "/settings", json={"college_ranking_basis": "participation"}).json()["college_ranking_basis"] == "participation"
+        board = self.board()
+        assert board["college_ranking_basis"] == "participation"
+        assert {c["college_name"]: c["score"] for c in board["colleges"]} == {"NIT Surat": 3, "IIT Delhi": 2, "BITS Pilani": 0}
+        assert [w["name"] for w in self.c("GET", "/awards").json()[0]["winners"]] == ["NIT Surat"]
+        assert self.rank("A") == 1  # contingents are still ranked by points
+        assert self.c("PUT", "/settings", json={"college_ranking_basis": "vibes"}).status_code == 422
+
     def test_an_award_by_contingent_names_the_contingent(self):
         self.adjust("C", 90)
         self.c("POST", "/awards", json={"title": "Best Contingent", "basis": "contingent", "rank": 1})

@@ -440,13 +440,13 @@ export interface DashUpcoming { kind: "event" | "meeting" | "shift"; fest_slug: 
 export interface Dashboard { fests: DashFest[]; attention: DashAttention[]; my_tasks: DashTask[]; coming_up: DashUpcoming[] }
 
 /** The competition between colleges: points, CL meets, name auction, results, penalties and awards. */
-export interface CompetitionSettings { starting_points: number; ranking_basis: "total" | "events"; public_leaderboard: boolean; default_placing_points: number[]; default_task_points: number[] }
+export interface CompetitionSettings { starting_points: number; ranking_basis: "total" | "events"; college_ranking_basis: "points" | "participation"; public_leaderboard: boolean; default_placing_points: number[]; default_task_points: number[] }
 export interface Breakdown { meet_tasks: number; auction: number; event_points: number; penalties: number; adjustments: number }
 export interface ContingentStanding { contingent_id: number; name: string | null; code: string | null; college_name: string; rank: number | null; score: number; balance: number; starting_points: number; breakdown: Breakdown; disqualified: boolean }
 export interface CollegeStanding { college_name: string; rank: number | null; score: number; contingents: number; contingent_names: string[] }
 export interface AwardWinner { contingent_id: number | null; name: string; college_name: string | null }
 export interface Award { id: number; title: string; basis: "college" | "contingent" | "event" | "custom"; rank: number; event_id: number | null; event_title: string | null; winner_contingent_id: number | null; winners: AwardWinner[] }
-export interface Leaderboard { ranking_basis: string; contingents: ContingentStanding[]; colleges: CollegeStanding[]; awards: Award[] }
+export interface Leaderboard { ranking_basis: string; college_ranking_basis: string; contingents: ContingentStanding[]; colleges: CollegeStanding[]; awards: Award[] }
 export interface PointsEntry { id: number; contingent_id: number; contingent_label: string | null; points: number; kind: string; reason: string; created_at: string }
 export interface TaskResult { contingent_id: number; contingent_label: string | null; points: number }
 export interface ClMeetTask { id: number; meet_id: number; title: string; description: string | null; position: number; placing_points: number[] | null; results: TaskResult[] }

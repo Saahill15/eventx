@@ -933,7 +933,7 @@ class ContingentSettingsIn(BaseModel):
     requires_approval: bool = True
     opens_on: Optional[date] = None
     closes_on: Optional[date] = None
-    lock_roster_after_close: bool = True
+    lock_roster_after_close: bool = False
 
     @model_validator(mode="after")
     def sensible(self):
@@ -1668,6 +1668,7 @@ PointsInt = Annotated[int, Field(ge=-100000, le=100000)]
 class CompetitionSettingsIn(BaseModel):
     starting_points: Optional[int] = Field(default=None, ge=0, le=100000)
     ranking_basis: Optional[Literal["total", "events"]] = None
+    college_ranking_basis: Optional[Literal["points", "participation"]] = None
     public_leaderboard: Optional[bool] = None
     default_placing_points: Optional[List[Annotated[int, Field(ge=0, le=10000)]]] = Field(default=None, max_length=10)
     default_task_points: Optional[List[Annotated[int, Field(ge=0, le=10000)]]] = Field(default=None, max_length=10)
@@ -1676,6 +1677,7 @@ class CompetitionSettingsIn(BaseModel):
 class CompetitionSettingsOut(BaseModel):
     starting_points: int = 500
     ranking_basis: str = "total"
+    college_ranking_basis: str = "points"
     public_leaderboard: bool = False
     default_placing_points: List[int] = [100, 60, 30]
     default_task_points: List[int] = [200, 100, 50]
@@ -1754,6 +1756,7 @@ class AwardOut(BaseModel):
 
 class LeaderboardOut(BaseModel):
     ranking_basis: str
+    college_ranking_basis: str = "points"
     contingents: List[ContingentStanding] = []
     colleges: List[CollegeStanding] = []
     awards: List[AwardOut] = []
