@@ -27,6 +27,7 @@ PUBLIC = {
     ("GET", "/api/events/{event_id}/tiers"),  # the tickets of a visible event
     ("GET", "/api/fests/{slug}/sponsors"),  # a live fest's sponsors, shown on its public page
     ("GET", "/api/fests/{slug}/contingents/info"),  # whether a live fest takes visiting colleges, and its word for them; nothing private
+    ("GET", "/api/fests/{slug}/contingents/passes/{code}"),  # a visiting student opens their pass from a link; the long random code is the secret
 }
 
 

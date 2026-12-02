@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { API_URL, api } from "./api";
+import { API_URL, ApiError, api } from "./api";
 import { CompleteProfile } from "@/components/CompleteProfile";
 import { InterestsPrompt } from "@/components/InterestsPrompt";
 import { OrganizerWelcome } from "@/components/OrganizerWelcome";
@@ -18,6 +18,9 @@ interface AuthState {
   refresh: () => Promise<void>;
   logout: () => void;
 }
+
+/** Count work that involves no taps, such as scanning passes with the camera, as activity. */
+export const stillHere = () => write(ACTIVE_KEY, String(Date.now()));
 
 const AuthContext = createContext<AuthState | null>(null);
 
@@ -58,8 +61,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const me = await api<User>("/api/users/me");
       if (!read(IDLE_KEY) && DEFAULT_IDLE[me.role]) write(IDLE_KEY, String(DEFAULT_IDLE[me.role]));
       setUser(me);
-    } catch {
-      window.localStorage.removeItem("token");
+    } catch (e) {
+      // Having no internet is not a reason to sign someone out: the gate must keep working
+      if (!(e instanceof ApiError) || (e.status !== 0 && e.status < 500)) window.localStorage.removeItem("token");
       setUser(null);
     } finally {
       setLoading(false);
@@ -93,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const events = ["mousemove", "mousedown", "keydown", "scroll", "touchstart"] as const;
     events.forEach((e) => window.addEventListener(e, touch, { passive: true }));
     const timer = window.setInterval(() => {
+      if (!navigator.onLine) return; // they could not sign back in, and entries may be waiting to be sent
       const idleFor = (Date.now() - (Number(read(ACTIVE_KEY)) || Date.now())) / 1000;
       if (idleFor >= idleLimit) { const url = signInUrl(); logout(); window.location.assign(url); }
       else if (idleLimit - idleFor <= WARN_SECONDS) setWarning(Math.ceil(idleLimit - idleFor));

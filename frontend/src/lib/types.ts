@@ -135,7 +135,7 @@ export interface FestManage extends Fest {
 
 export interface Question { id: number; label: string; kind: "short_text" | "choice" | "yes_no"; required: boolean; options: string[] | null; position: number }
 export interface Announcement { id: number; fest_id: number; event_id: number | null; event_title: string | null; title: string; body: string; email_requested: boolean; emails_sent: number; emails_failed: number; created_at: string }
-export interface GatePass { pass_id: number; user_name: string | null; user_email: string | null; status: string; checked_in: boolean; checked_in_at: string | null; registrations: { event_id: number; title: string; approval_status: string; attended: boolean }[] }
+export interface GatePass { pass_id: number; kind: "student" | "visiting"; college_name: string | null; user_name: string | null; user_email: string | null; status: string; checked_in: boolean; checked_in_at: string | null; registrations: { event_id: number; title: string; approval_status: string; attended: boolean }[] }
 
 export interface FestPass {
   id: number;
@@ -418,7 +418,8 @@ export interface Contingent {
   id: number; fest_id: number; college_name: string; college_id: number | null; code: string | null; name: string | null; status: ContingentStatus; note: string | null;
   leader_user_id: number; leader_name: string | null; leader_email: string | null; assistant_count: number; member_count: number; created_at: string; decided_at: string | null;
 }
-export interface ContingentMember { id: number; contingent_id: number; name: string; email: string | null; phone: string | null; year: number | null; notes: string | null }
+export interface ContingentMember { id: number; contingent_id: number; name: string; email: string | null; phone: string | null; year: number | null; notes: string | null; pass_code: string | null; checked_in: boolean }
+export interface MemberPass { name: string; college_name: string; contingent_label: string; fest_name: string; fest_slug: string; code: string; checked_in: boolean; events: { title: string; date: string; time: string | null; location: string | null }[] }
 export interface ContingentAssistant { user_id: number; user_name: string | null; user_email: string | null }
 export interface ContingentDetail extends Contingent {
   assistants: ContingentAssistant[]; members: ContingentMember[]; my_role: "leader" | "assistant" | "staff" | null; roster_open: boolean; roster_ok: boolean;
@@ -463,7 +464,7 @@ export interface MyAuction { id: number; title: string; status: "open" | "closed
 export interface MyMeet { id: number; title: string; starts_at: string; location: string | null; notes: string | null; tasks: ClMeetTask[]; attended: boolean }
 export interface CompetitionMine {
   contingent_id: number; name: string | null; code: string | null; college_name: string; balance: number; starting_points: number; breakdown: Breakdown;
-  rank: number | null; disqualified: boolean; ledger: PointsEntry[]; penalties: Penalty[]; meets: MyMeet[]; auctions: MyAuction[]; events: EventResultRow[];
+  rank: number | null; disqualified: boolean; ledger: PointsEntry[]; penalties: Penalty[]; meets: MyMeet[]; auctions: MyAuction[]; events: EventResultRow[]; event_points_hidden: boolean;
 }
 
 /** Visiting colleges: event entries, accommodation and fees. */

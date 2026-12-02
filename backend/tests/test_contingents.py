@@ -595,3 +595,79 @@ class TestTheRoster(Visiting):
         c = self.open_and_register()
         self.go("POST", f"/{c['id']}/reject", json={"note": "Not a college we know"})
         assert self.member(c).status_code == 400
+
+
+class TestDelegatePasses(Visiting):
+    """Every person on a roster gets a digital pass without needing an account; the gate scans it like any other."""
+
+    def pass_of(self, c, name="Asha", token=None):
+        self.go("POST", f"/{c['id']}/members", token=token or self.cl, json={"name": name})
+        return next(m for m in self.go("GET", f"/{c['id']}", token=token or self.cl).json()["members"] if m["name"] == name)
+
+    def approved(self):
+        c = self.open_and_register()
+        assert self.go("POST", f"/{c['id']}/approve").status_code == 200
+        return c
+
+    def test_everyone_on_a_roster_has_a_pass_code_their_leader_can_see(self):
+        c = self.approved()
+        m = self.pass_of(c)
+        assert len(m["pass_code"]) >= 16 and m["checked_in"] is False
+        assert self.pass_of(c, "Ravi")["pass_code"] != m["pass_code"]
+
+    def test_the_pass_opens_without_signing_in_and_names_the_person_and_fest(self):
+        c = self.approved()
+        m = self.pass_of(c)
+        r = client.get(f"/api/fests/fest-one/contingents/passes/{m['pass_code']}")
+        assert r.status_code == 200
+        body = r.json()
+        assert body["name"] == "Asha" and body["college_name"] == "IIT Delhi" and body["code"] == m["pass_code"] and body["events"] == []
+
+    def test_a_wrong_code_or_a_college_that_is_not_approved_gets_no_pass(self):
+        assert client.get("/api/fests/fest-one/contingents/passes/not-a-real-code").status_code == 404
+        c = self.open_and_register()   # still waiting for approval
+        m = self.pass_of(c)
+        assert client.get(f"/api/fests/fest-one/contingents/passes/{m['pass_code']}").status_code == 404
+
+    def test_the_gate_lets_a_delegate_in_once_and_says_when_it_was_used(self):
+        c = self.approved()
+        m = self.pass_of(c)
+        seen = client.get(f"/api/fests/fest-one/gate/lookup?code={m['pass_code']}", headers=auth(self.owner)).json()
+        assert seen["kind"] == "visiting" and seen["user_name"] == "Asha" and seen["college_name"] == "IIT Delhi" and seen["checked_in"] is False
+        ok = client.post("/api/fests/fest-one/gate/check-in", json={"qr_code": m["pass_code"]}, headers=auth(self.owner))
+        assert ok.status_code == 200 and ok.json()["checked_in"] is True
+        again = client.post("/api/fests/fest-one/gate/check-in", json={"qr_code": m["pass_code"]}, headers=auth(self.owner))
+        assert again.status_code == 400 and "already used" in again.json()["detail"]
+
+    def test_a_wrong_scan_can_be_undone(self):
+        c = self.approved()
+        m = self.pass_of(c)
+        client.post("/api/fests/fest-one/gate/check-in", json={"qr_code": m["pass_code"]}, headers=auth(self.owner))
+        undone = client.post("/api/fests/fest-one/gate/undo", json={"qr_code": m["pass_code"]}, headers=auth(self.owner))
+        assert undone.status_code == 200 and undone.json()["checked_in"] is False
+        assert client.post("/api/fests/fest-one/gate/check-in", json={"qr_code": m["pass_code"]}, headers=auth(self.owner)).status_code == 200
+
+    def test_only_the_committee_can_scan(self):
+        c = self.approved()
+        m = self.pass_of(c)
+        assert client.post("/api/fests/fest-one/gate/check-in", json={"qr_code": m["pass_code"]}, headers=auth(self.stranger)).status_code == 403
+
+    def test_a_withdrawn_college_cannot_get_in(self):
+        c = self.approved()
+        m = self.pass_of(c)
+        assert self.go("POST", f"/{c['id']}/withdraw", token=self.cl).status_code == 200
+        r = client.post("/api/fests/fest-one/gate/check-in", json={"qr_code": m["pass_code"]}, headers=auth(self.owner))
+        assert r.status_code == 400 and "blocked" in r.json()["detail"]
+
+    def test_a_delegate_who_also_has_an_account_has_one_pass_not_two(self):
+        c = self.approved()
+        m = self.pass_of(c, "Nobody")
+        assert self.go("PATCH", f"/{c['id']}/members/{m['id']}", token=self.cl, json={"name": "Nobody", "email": "nobody@test.com"}).status_code == 200
+        qr = client.post("/api/fests/fest-one/entry-pass", headers=auth(self.stranger)).json()["qr_code"]
+        shown = client.get(f"/api/fests/fest-one/contingents/passes/{m['pass_code']}").json()
+        assert shown["code"] == qr   # the same QR the student already has
+        via_old_code = client.get(f"/api/fests/fest-one/gate/lookup?code={m['pass_code']}", headers=auth(self.owner)).json()
+        assert via_old_code["kind"] == "student" and via_old_code["user_email"] == "nobody@test.com"
+        assert client.post("/api/fests/fest-one/gate/check-in", json={"qr_code": m["pass_code"]}, headers=auth(self.owner)).status_code == 200
+        again = client.post("/api/fests/fest-one/gate/check-in", json={"qr_code": qr}, headers=auth(self.owner))
+        assert again.status_code == 400 and "already used" in again.json()["detail"]

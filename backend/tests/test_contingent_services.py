@@ -542,3 +542,41 @@ class TestDashboardHooks(Services):
     def test_nothing_is_shown_before_the_due_date(self):
         client.put(f"/api/fests/{SLUG}/fees/settings", json={"registration_fee": 1000, "fees_due_on": day(5)}, headers=auth(self.owner))
         assert all(x["kind"] != "fees_overdue" for x in self.home()["attention"])
+
+
+class TestDelegatePassEvents(Services):
+    def code_of(self, token, cid, member_id):
+        return next(m["pass_code"] for m in self.go("GET", f"/{cid}", token=token).json()["members"] if m["id"] == member_id)
+
+    def test_the_pass_lists_the_events_the_person_is_entered_in_and_not_others(self):
+        quiz, dance = self.event(title="Quiz"), self.event(title="Dance")
+        asha, ravi = self.people["a"][0], self.people["a"][1]
+        assert self.enter(quiz, [asha]).status_code == 201
+        assert self.enter(dance, [ravi]).status_code == 201
+        p = client.get(f"/api/fests/{SLUG}/contingents/passes/{self.code_of(self.cl, self.a, asha)}").json()
+        assert [e["title"] for e in p["events"]] == ["Quiz"]
+
+    def test_a_withdrawn_entry_leaves_the_pass(self):
+        quiz = self.event(title="Quiz")
+        asha = self.people["a"][0]
+        entry = self.enter(quiz, [asha]).json()
+        assert client.delete(f"/api/fests/{SLUG}/entries/{entry['id']}", headers=auth(self.cl)).status_code == 200
+        assert client.get(f"/api/fests/{SLUG}/contingents/passes/{self.code_of(self.cl, self.a, asha)}").json()["events"] == []
+
+    def test_the_gate_shows_the_events_for_a_delegate(self):
+        quiz = self.event(title="Quiz")
+        asha = self.people["a"][0]
+        self.enter(quiz, [asha])
+        seen = client.get(f"/api/fests/{SLUG}/gate/lookup?code={self.code_of(self.cl, self.a, asha)}", headers=auth(self.owner)).json()
+        assert [r["title"] for r in seen["registrations"]] == ["Quiz"]
+
+    def test_a_delegate_with_an_account_gets_their_college_entries_on_the_same_pass(self):
+        quiz = self.event(title="Quiz")
+        r = self.go("POST", f"/{self.a}/members", token=self.cl, json={"name": "Nobody", "email": "nobody@test.com"})
+        member = r.json()["members"][-1]["id"]
+        assert self.enter(quiz, [member]).status_code == 201
+        qr = client.post(f"/api/fests/{SLUG}/entry-pass", headers=auth(self.stranger)).json()["qr_code"]
+        seen = client.get(f"/api/fests/{SLUG}/gate/lookup?code={qr}", headers=auth(self.owner)).json()
+        assert [x["title"] for x in seen["registrations"]] == ["Quiz"]
+        p = client.get(f"/api/fests/{SLUG}/contingents/passes/{self.code_of(self.cl, self.a, member)}").json()
+        assert p["code"] == qr and [e["title"] for e in p["events"]] == ["Quiz"]

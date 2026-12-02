@@ -9,6 +9,7 @@ import { formatDay } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Field, Notice, Pill, Skeleton } from "@/components/ui/bits";
 import { CompetitionPortal } from "./CompetitionPortal";
+import { PassLink } from "./DelegatePass";
 import { EntriesPortal, FeesPortal, StayPortal } from "./ContingentServices";
 
 const TONE: Record<ContingentStatus, "amber" | "green" | "red" | "neutral"> = { pending: "amber", approved: "green", rejected: "red", withdrawn: "neutral" };
@@ -141,7 +142,7 @@ function Dashboard({ slug, fest, s, c, reload, onRegisterAgain }: { slug: string
               <li key={m.id} className="py-3 text-sm">
                 {editing === m.id ? <MemberForm initial={m} busy={busy} label="Save" onCancel={() => setEditing(null)} onSave={(b) => act(() => api(`${base}/members/${m.id}`, { method: "PATCH", body: b })).then(() => setEditing(null))} /> : (
                   <div className="flex flex-wrap items-center justify-between gap-2"><span><span className="font-medium">{m.name}</span> <span className="text-mute">{[m.email, m.phone, m.year ? `year ${m.year}` : null].filter(Boolean).join(" · ")}</span></span>
-                    {canEditRoster && <span className="flex gap-3"><button onClick={() => setEditing(m.id)} className="font-semibold underline underline-offset-4">Edit</button><button disabled={busy} onClick={() => act(() => api(`${base}/members/${m.id}`, { method: "DELETE" }))} className="font-semibold text-red-600 underline underline-offset-4">Remove</button></span>}</div>
+                    <span className="flex gap-3">{m.pass_code && <PassLink slug={slug} code={m.pass_code} />}{canEditRoster && <><button onClick={() => setEditing(m.id)} className="font-semibold underline underline-offset-4">Edit</button><button disabled={busy} onClick={() => act(() => api(`${base}/members/${m.id}`, { method: "DELETE" }))} className="font-semibold text-red-600 underline underline-offset-4">Remove</button></>}</span></div>
                 )}
               </li>
             ))}

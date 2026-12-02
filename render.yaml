@@ -2,13 +2,14 @@ services:
   - type: web
     name: eventx-api
     env: python
-    buildCommand: cd back && pip install -r requirements.txt
-    startCommand: cd back && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    buildCommand: cd backend && pip install -r requirements.txt
+    # The database file stays where it already lives on the disk (the folder used to be called back), so renaming the folder does not start an empty database
+    startCommand: mkdir -p /opt/render/project/src/back && cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.0
       - key: DATABASE_URL
-        value: sqlite:///./eventx.db
+        value: sqlite:////opt/render/project/src/back/eventx.db
       - key: SECRET_KEY
         generateValue: true
       - key: ALLOWED_ORIGINS
@@ -31,8 +32,8 @@ services:
   - type: web
     name: eventx-front
     env: node
-    buildCommand: cd front && npm install && npm run build
-    startCommand: cd front && npm start -- --port $PORT
+    buildCommand: cd frontend && npm install && npm run build
+    startCommand: cd frontend && npm start -- --port $PORT
     envVars:
       - key: NODE_VERSION
         value: 20

@@ -712,8 +712,15 @@ class TestMyCompetition(Arena):
     def test_a_leader_sees_where_they_placed(self):
         e = self.scored_event(title="Quiz")
         self.results(e["id"], [("A", 2)])
-        ev = self.c("GET", "/mine", self.cl).json()["events"][0]
-        assert ev["contingent_label"] == "Quiz" and ev["place"] == 2 and ev["points"] == 60
+        me = self.c("GET", "/mine", self.cl).json()
+        ev = me["events"][0]
+        assert ev["contingent_label"] == "Quiz" and ev["place"] == 2
+        # the points stay hidden from the leader until the committee publishes the leaderboard
+        assert ev["points"] == 0 and me["event_points_hidden"] is True and me["balance"] == 500 and me["breakdown"]["event_points"] == 0
+        assert not any("Quiz" in x["reason"] for x in me["ledger"])
+        self.c("PUT", "/settings", json={"public_leaderboard": True})
+        me = self.c("GET", "/mine", self.cl).json()
+        assert me["events"][0]["points"] == 60 and me["event_points_hidden"] is False and me["balance"] == 560 and me["breakdown"]["event_points"] == 60
 
     def test_the_rank_is_shown_only_once_the_board_is_public(self):
         self.adjust("A", 100)

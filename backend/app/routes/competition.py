@@ -446,9 +446,20 @@ def my_competition(slug: str, db: Session = Depends(get_db), user: models.User =
             out = comp.disqualified_everywhere(comp.active_penalties(db, fest.id)) | comp.disqualified_from(comp.active_penalties(db, fest.id), e.id)
             placed.append(schemas.EventResultOut(contingent_id=c.id, contingent_label=e.title, place=res.place, points=0 if c.id in out else int((e.points_scheme or {}).get(str(res.place), 0)), note=res.note, disqualified=c.id in out))
     db.commit()
+    # Points won at events are not shown to leaders until the committee publishes the leaderboard: what a leader holds going into
+    # the fest (starting points, meet tasks, the auction, penalties, corrections) is theirs to see, how the fest days are going is not.
+    hidden = not settings.public_leaderboard
+    breakdown = me.breakdown if me else schemas.Breakdown()
+    balance = me.balance if me else settings.starting_points
+    if hidden:
+        balance -= breakdown.event_points
+        breakdown = breakdown.model_copy(update={"event_points": 0})
+        entries = [e for e in entries if e.kind != "event_result"]
+        for p in placed:
+            p.points = 0
     return schemas.CompetitionMine(
-        contingent_id=c.id, name=c.name, code=c.code, college_name=c.college_name, balance=me.balance if me else settings.starting_points,
-        starting_points=settings.starting_points, breakdown=me.breakdown if me else schemas.Breakdown(), rank=me.rank if (me and settings.public_leaderboard) else None,
+        contingent_id=c.id, name=c.name, code=c.code, college_name=c.college_name, balance=balance,
+        starting_points=settings.starting_points, breakdown=breakdown, rank=me.rank if (me and settings.public_leaderboard) else None,
         disqualified=bool(me and me.disqualified), ledger=[entry_out(e) for e in entries], penalties=[penalty_out(db, p) for p in penalties if p.revoked_at is None],
-        meets=my_meets(db, fest, c), auctions=my_auctions(db, fest, c), events=placed,
+        meets=my_meets(db, fest, c), auctions=my_auctions(db, fest, c), events=placed, event_points_hidden=hidden,
     )

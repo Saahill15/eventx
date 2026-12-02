@@ -22,6 +22,7 @@ assistants, and brings a roster of delegates.
   POST   /api/fests/{slug}/contingents/{id}/members                 add a delegate
   PATCH  /api/fests/{slug}/contingents/{id}/members/{member_id}     change one
   DELETE /api/fests/{slug}/contingents/{id}/members/{member_id}     remove one
+  GET    /api/fests/{slug}/contingents/passes/{code}                public: a delegate's digital pass, opened from the link their leader shares
 """
 
 from datetime import date, datetime
@@ -148,6 +149,36 @@ def _detail(db: Session, fest: models.Fest, c: models.Contingent, user) -> schem
     return schemas.ContingentDetail(
         **base, assistants=[schemas.ContingentAssistantOut.model_validate(a) for a in c.assistants],
         members=[schemas.ContingentMemberOut.model_validate(m) for m in c.members], my_role=role, roster_open=(role == "staff" or _roster_open(s)), roster_ok=ok,
+    )
+
+
+# ─── a delegate's digital pass ────────────────────────────────────────────────
+
+@router.get("/{slug}/contingents/passes/{code}", response_model=schemas.MemberPassOut)
+def member_pass(slug: str, code: str, db: Session = Depends(get_db)):
+    """No sign-in needed: a visiting student opens the link their leader shares and shows the QR code at the gate."""
+    fest = _fest(db, slug)
+    m = (db.query(models.ContingentMember).join(models.Contingent, models.Contingent.id == models.ContingentMember.contingent_id)
+         .filter(models.ContingentMember.pass_code == code, models.Contingent.fest_id == fest.id, models.Contingent.status == "approved").first())
+    if not m:
+        raise HTTPException(status_code=404, detail="This pass is not valid")
+    c = db.get(models.Contingent, m.contingent_id)
+    entries = (db.query(models.ContingentEntry).join(models.ContingentEntryMember, models.ContingentEntryMember.entry_id == models.ContingentEntry.id)
+               .filter(models.ContingentEntryMember.member_id == m.id, models.ContingentEntry.status == "confirmed").all())
+    events = {e.event_id: e.event for e in entries if not e.event.cancelled}
+    # One pass per person per fest: someone who also has a HiveOut account and a fest pass uses that pass, with these events added to it
+    from app.routes.gate import linked_fest_pass
+    fp = linked_fest_pass(db, fest.id, m)
+    code, checked_in = m.pass_code, bool(m.checked_in)
+    if fp:
+        code, checked_in = fp.qr_code, bool(fp.checked_in)
+        for r in fp.registrations:
+            if r.approval_status.value == "approved" and r.event and not r.event.cancelled:
+                events.setdefault(r.event_id, r.event)
+    events = sorted(events.values(), key=lambda ev: (ev.date, ev.time or ""))
+    return schemas.MemberPassOut(
+        name=m.name, college_name=c.college_name, contingent_label=c.name or c.college_name, fest_name=fest.name, fest_slug=fest.slug, code=code,
+        checked_in=checked_in, events=[schemas.MemberPassEvent(title=ev.title, date=ev.date, time=ev.time, location=ev.location) for ev in events],
     )
 
 

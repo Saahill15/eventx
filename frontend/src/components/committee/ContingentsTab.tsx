@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorNote, Field, Notice, Pill, Skeleton } from "@/components/ui/bits";
 import { EntriesAdmin, FeesAdmin, StayAdmin } from "./ContingentServicesAdmin";
 import { SubTabs } from "@/components/ui/SubTabs";
+import { PassLink } from "@/components/DelegatePass";
 
 const PARTS = [{ id: "colleges", label: "Colleges" }, { id: "entries", label: "Event entries" }, { id: "stay", label: "Accommodation" }, { id: "fees", label: "Fees" }] as const;
 type PartId = (typeof PARTS)[number]["id"];
@@ -116,7 +117,7 @@ function Row({ slug, c, settings, onChanged }: { slug: string; c: Contingent; se
               <div>
                 <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-mute">Roster ({d.member_count})</p>
                 {d.members.length === 0 ? <p className="text-sm text-mute">Nobody added yet.</p> : (
-                  <ul className="divide-y divide-black/5 rounded-2xl bg-wash px-4 text-sm">{d.members.map((m) => <li key={m.id} className="flex flex-wrap justify-between gap-2 py-2"><span className="font-medium">{m.name}</span><span className="text-mute">{[m.email, m.phone, m.year ? `year ${m.year}` : null].filter(Boolean).join(" · ")}</span></li>)}</ul>
+                  <ul className="divide-y divide-black/5 rounded-2xl bg-wash px-4 text-sm">{d.members.map((m) => <li key={m.id} className="flex flex-wrap justify-between gap-2 py-2"><span className="font-medium">{m.name}</span><span className="flex items-center gap-3 text-mute">{[m.email, m.phone, m.year ? `year ${m.year}` : null].filter(Boolean).join(" · ")}{m.pass_code && <PassLink slug={slug} code={m.pass_code} />}</span></li>)}</ul>
                 )}
               </div>
 

@@ -1,29 +1,49 @@
 #!/usr/bin/env bash
-# Starts the API (port 8000) and the website (port 3000) together. Stop both with Ctrl+C.
-# Uses the Node in .tools/ and the Python in back/venv, so nothing needs to be installed or on your PATH.
+# Starts HiveOut for local development.
+#
+#   ./dev.sh          the API (port 8000) and the website (port 3000) together; Ctrl+C stops both
+#   ./dev.sh api      only the API
+#   ./dev.sh web      only the website
+#
+# Uses the Node in .tools/ if it is there (otherwise the Node on your PATH) and the Python in backend/venv.
 set -u
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-export PATH="$ROOT/.tools/node/bin:$PATH"
+WHAT="${1:-all}"
+case "$WHAT" in all|api|web) ;; *) echo "Usage: ./dev.sh [api|web]"; exit 1 ;; esac
 
-[ -x "$ROOT/back/venv/bin/uvicorn" ] || { echo "Missing back/venv. Run: cd back && python3 -m venv venv && ./venv/bin/pip install -r requirements-dev.txt"; exit 1; }
-[ -x "$ROOT/.tools/node/bin/node" ] || { echo "Missing .tools/node (the Node runtime)."; exit 1; }
-[ -d "$ROOT/front/node_modules" ] || (cd "$ROOT/front" && npm install)
+[ -x "$ROOT/.tools/node/bin/node" ] && export PATH="$ROOT/.tools/node/bin:$PATH"
 
-# Free the ports if an old copy is still running
-for port in 8000 3000; do pids=$(lsof -ti tcp:$port 2>/dev/null); [ -n "$pids" ] && kill $pids 2>/dev/null; done
-sleep 1
+if [ "$WHAT" != "web" ] && [ ! -x "$ROOT/backend/venv/bin/uvicorn" ]; then
+  echo "The API's Python environment is missing. Set it up once with:"
+  echo "  cd backend && python3.12 -m venv venv && ./venv/bin/pip install -r requirements-dev.txt"
+  echo "(use a Python from uv, Homebrew or python.org, not the macOS built-in one)"
+  exit 1
+fi
+if [ "$WHAT" != "api" ]; then
+  command -v npm >/dev/null 2>&1 || { echo "Node is missing: put it in .tools/node or install it so that 'npm' works."; exit 1; }
+  [ -d "$ROOT/frontend/node_modules" ] || (cd "$ROOT/frontend" && npm install) || exit 1
+fi
 
-cleanup() { echo; echo "Stopping…"; kill $API_PID $WEB_PID 2>/dev/null; wait 2>/dev/null; exit 0; }
+free_port() { pids=$(lsof -ti tcp:"$1" 2>/dev/null); [ -n "$pids" ] && kill $pids 2>/dev/null; return 0; }
+PIDS=""
+cleanup() { echo; echo "Stopping..."; [ -n "$PIDS" ] && kill $PIDS 2>/dev/null; wait 2>/dev/null; exit 0; }
 trap cleanup INT TERM
 
-(cd "$ROOT/back" && exec ./venv/bin/uvicorn app.main:app --reload --port 8000) &
-API_PID=$!
-(cd "$ROOT/front" && exec npm run dev) &
-WEB_PID=$!
+if [ "$WHAT" != "web" ]; then
+  free_port 8000
+  (cd "$ROOT/backend" && exec ./venv/bin/uvicorn app.main:app --reload --port 8000) &
+  PIDS="$PIDS $!"
+fi
+if [ "$WHAT" != "api" ]; then
+  free_port 3000
+  (cd "$ROOT/frontend" && exec npm run dev) &
+  PIDS="$PIDS $!"
+fi
+sleep 1
 
 echo
-echo "  Website  http://localhost:3000"
-echo "  API      http://localhost:8000   (docs: /docs)"
-echo "  Admin    http://localhost:3000/admin/login"
+[ "$WHAT" != "api" ] && echo "  Website  http://localhost:3000"
+[ "$WHAT" != "web" ] && echo "  API      http://localhost:8000   (docs: /docs)"
+[ "$WHAT" != "api" ] && echo "  Admin    http://localhost:3000/admin/login"
 echo
 wait

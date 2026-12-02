@@ -3,7 +3,7 @@ Full integration test suite for EventX backend.
 Uses an isolated in-memory SQLite DB — does NOT touch eventx.db.
 
 Run with:
-    cd back
+    cd backend
     python -m pytest tests/test_full.py -v
 """
 

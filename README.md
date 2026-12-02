@@ -4,7 +4,7 @@ College-fest and city-event platform: discover fests, get a free entry pass, reg
 
 ```
 eventx/
-├── back/                 FastAPI API
+├── backend/                 FastAPI API
 │   ├── app/
 │   │   ├── main.py       app, CORS, routers, startup seed
 │   │   ├── seed.py       first-run data (colleges, sample fests, optional admin/organiser accounts)
@@ -17,7 +17,7 @@ eventx/
 │   ├── tests/            pytest suite (in-memory SQLite)
 │   ├── .env.example      every setting the API reads
 │   └── requirements*.txt
-├── front/                HiveOut website: Next.js + Tailwind + TypeScript
+├── frontend/                HiveOut website: Next.js + Tailwind + TypeScript
 │   ├── public/           logo, icons
 │   └── src/
 │       ├── app/          pages: home, fests, events, fest and event detail, sign in, My passes, profile,
@@ -30,15 +30,17 @@ eventx/
 
 ## Run locally
 
-Easiest: from the project folder run `./dev.sh`. It starts the API and the website together with the bundled Node and Python, and Ctrl+C stops both.
+Easiest: from the project folder run `./dev.sh`. It starts the API (http://localhost:8000) and the website (http://localhost:3000) together, and Ctrl+C stops both. `./dev.sh api` or `./dev.sh web` starts just one. It uses the Node in `.tools/` if present, otherwise the Node on your PATH, and the Python in `backend/venv`.
+
+In Claude Code, `.claude/launch.json` defines the two servers (`hiveout-api` and `hiveout-web`), so the built-in browser can start them for you.
 
 Or by hand:
 
-Backend (Python 3.9+):
+Backend (Python 3.9+; use a Python from uv, Homebrew or python.org, not the one built into macOS, because Claude's preview pane cannot read the project through that one):
 
 ```bash
-cd back
-python3 -m venv venv
+cd backend
+python3.12 -m venv venv
 ./venv/bin/pip install -r requirements-dev.txt
 cp .env.example .env      # then set SECRET_KEY (see the comment in the file)
 ./venv/bin/uvicorn app.main:app --reload --port 8000
@@ -47,17 +49,17 @@ cp .env.example .env      # then set SECRET_KEY (see the comment in the file)
 Website (Node 20+):
 
 ```bash
-cd front
+cd frontend
 npm install
 cp .env.example .env.local
 npm run dev               # http://localhost:3000
 ```
 
-Tests: `cd back && ./venv/bin/python -m pytest`
+Tests: `cd backend && ./venv/bin/python -m pytest`
 
 ## Database changes
 
-The schema is managed with Alembic (`back/migrations`). The API upgrades the database to the latest version on startup, and an older database with no version table is adopted automatically. To change the schema, edit `models.py` and run `./venv/bin/alembic revision --autogenerate -m "what changed"` from `back/`, then check the generated file. `DATABASE_URL` may be SQLite (local) or Postgres (`postgres://` URLs from hosts are accepted).
+The schema is managed with Alembic (`backend/migrations`). The API upgrades the database to the latest version on startup, and an older database with no version table is adopted automatically. To change the schema, edit `models.py` and run `./venv/bin/alembic revision --autogenerate -m "what changed"` from `backend/`, then check the generated file. `DATABASE_URL` may be SQLite (local) or Postgres (`postgres://` URLs from hosts are accepted).
 
 ## Settings that matter
 
@@ -69,5 +71,5 @@ The schema is managed with Alembic (`back/migrations`). The API upgrades the dat
 ## Known limitations
 
 - Paid events do not take payment: registering for one marks it as paid. Connect a payment provider before charging anyone.
-- There is no gate-scanning screen yet. The API (`POST /api/fests/{slug}/gate-scan/{pass_id}`) exists and the pass QR code is shown in My Passes.
+- The gate page (`/gate?fest=<slug>`) works without internet only on an https address (or localhost) and in the built site (`npm run build && npm start`), not in `npm run dev`. Download the pass list on each phone beforehand. Two phones that are both offline cannot know about each other: the clash is reported when they send their entries.
 - SQLite on Render needs a paid disk; use Postgres for real data.

@@ -33,7 +33,7 @@ function messageFrom(status: number, body: unknown): string {
 }
 
 /** Browser-side request. Adds the saved login token when there is one. */
-export async function api<T>(path: string, options: { method?: string; body?: unknown; token?: string | null } = {}): Promise<T> {
+export async function api<T>(path: string, options: { method?: string; body?: unknown; token?: string | null; timeoutMs?: number } = {}): Promise<T> {
   const token = options.token ?? (typeof window !== "undefined" ? window.localStorage.getItem("token") : null);
   let res: Response;
   try {
@@ -45,6 +45,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
       },
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
       cache: "no-store",
+      signal: options.timeoutMs ? AbortSignal.timeout(options.timeoutMs) : undefined,
     });
   } catch {
     throw new ApiError("Cannot reach the server. Check your connection and try again.", 0);

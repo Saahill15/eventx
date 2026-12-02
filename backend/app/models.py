@@ -3,6 +3,7 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.database import Base
 import enum
+import uuid
 
 class RoleEnum(str, enum.Enum):
     user = "user"
@@ -630,6 +631,11 @@ class ContingentMember(Base):
     year          = Column(Integer, nullable=True)
     notes         = Column(String(300), nullable=True)
     created_at    = Column(DateTime, nullable=False, server_default=func.now())
+    # A digital pass for the fest, no account needed: the QR code the gate scans
+    pass_code     = Column(String(64), unique=True, index=True, nullable=True, default=lambda: uuid.uuid4().hex)
+    checked_in    = Column(Boolean, nullable=False, default=False, server_default="0")
+    checked_in_at = Column(DateTime, nullable=True)
+    checked_in_by = Column(Integer, ForeignKey("users.id", name="fk_member_checked_in_by"), nullable=True)
 
 
 class FestPass(Base):

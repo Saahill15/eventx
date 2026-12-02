@@ -103,7 +103,8 @@ export function CompetitionPortal({ slug, term }: { slug: string; term: string }
       {d.events.length > 0 && (
         <section className="card space-y-2 p-6 sm:p-8" aria-label="Event results">
           <h3 className="font-display text-xl font-bold tracking-tight">Where you placed</h3>
-          <ul className="divide-y divide-black/5 text-sm">{d.events.map((e) => <li key={`${e.contingent_label}-${e.place}`} className="flex justify-between gap-3 py-2.5"><span>{e.contingent_label} · place {e.place}</span><span className={`font-semibold ${e.disqualified ? "text-red-600" : "text-emerald-700"}`}>{e.disqualified ? "Disqualified" : signed(e.points)}</span></li>)}</ul>
+          <ul className="divide-y divide-black/5 text-sm">{d.events.map((e) => <li key={`${e.contingent_label}-${e.place}`} className="flex justify-between gap-3 py-2.5"><span>{e.contingent_label} · place {e.place}</span><span className={`font-semibold ${e.disqualified ? "text-red-600" : "text-emerald-700"}`}>{e.disqualified ? "Disqualified" : d.event_points_hidden ? "" : signed(e.points)}</span></li>)}</ul>
+          {d.event_points_hidden && <p className="text-sm text-mute">The points from events are shown once the committee publishes the leaderboard.</p>}
         </section>
       )}
 

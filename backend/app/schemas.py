@@ -1004,8 +1004,29 @@ class ContingentMemberOut(BaseModel):
     phone: Optional[str] = None
     year: Optional[int] = None
     notes: Optional[str] = None
+    pass_code: Optional[str] = None   # the code on this person's digital pass (shown only to the people who can see the roster)
+    checked_in: bool = False
     class Config:
         from_attributes = True
+
+
+class MemberPassEvent(BaseModel):
+    title: str
+    date: datetime
+    time: Optional[str] = None
+    location: Optional[str] = None
+
+
+class MemberPassOut(BaseModel):
+    """A visiting student's digital pass. Public by its code: the code is the secret, and no account is needed."""
+    name: str
+    college_name: str
+    contingent_label: str
+    fest_name: str
+    fest_slug: str
+    code: str
+    checked_in: bool = False
+    events: List[MemberPassEvent] = []
 
 
 class ContingentAssistantIn(BaseModel):
@@ -1371,6 +1392,55 @@ class GatePassOut(BaseModel):
     checked_in: bool
     checked_in_at: Optional[datetime] = None
     registrations: List[GateRegistration] = []
+    kind: str = "student"                  # student (has an account) | visiting (a visiting college's delegate, no account)
+    college_name: Optional[str] = None
+
+class GateRosterEvent(BaseModel):
+    event_id: int
+    state: str                             # ok | pending (not approved yet) | unpaid
+    attended: bool
+
+class GateRosterPass(BaseModel):
+    """One person on the gate list a phone keeps for working without internet. No email or phone number: the gate does not need them."""
+    code_hashes: List[str]                 # SHA-256 of every code that opens this pass, so the saved list cannot be turned back into QR codes
+    event_code_hash: Optional[str] = None  # the code that also works at event doors (students' own passes only)
+    name: Optional[str]
+    kind: str                              # student | visiting
+    college_name: Optional[str] = None
+    blocked: bool
+    checked_in_at: Optional[datetime] = None
+    events: List[GateRosterEvent] = []
+
+class GateRosterEventInfo(BaseModel):
+    id: int
+    title: str
+    requires_registration: bool
+
+class GateRosterOut(BaseModel):
+    fest_slug: str
+    fest_name: str
+    generated_at: datetime
+    can_undo: bool
+    events: List[GateRosterEventInfo]
+    passes: List[GateRosterPass]
+
+class GateSyncEntry(BaseModel):
+    id: str = Field(min_length=8, max_length=64)        # made by the phone, echoed back
+    qr_code: str = Field(min_length=8, max_length=100)
+    event_id: Optional[int] = None                      # empty means the fest entrance
+    at: datetime                                        # when the person was let in
+
+class GateSyncIn(BaseModel):
+    entries: List[GateSyncEntry] = Field(min_length=1, max_length=200)
+
+class GateSyncResult(BaseModel):
+    id: str
+    outcome: str                           # saved | duplicate (someone already used it) | rejected
+    name: Optional[str] = None
+    message: Optional[str] = None
+
+class GateSyncOut(BaseModel):
+    results: List[GateSyncResult]
 
 class EventCheckInOut(BaseModel):
     registration_id: int
@@ -2025,6 +2095,7 @@ class CompetitionMine(BaseModel):
     meets: List[MyMeet] = []
     auctions: List[MyAuction] = []
     events: List[EventResultOut] = []   # where the contingent placed, with the event title in the label
+    event_points_hidden: bool = False   # points won at events stay hidden from the leader until the leaderboard is public
 
 
 # ─── Visiting colleges: event entries, accommodation and fees ─────────────────────────────────────────────────────────

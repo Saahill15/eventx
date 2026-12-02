@@ -100,16 +100,16 @@ class TestSwitchIsOffByDefault:
 
 
 class TestPersonas:
-    def test_status_lists_the_four_personas(self, session_factory, monkeypatch):
+    def test_status_lists_the_personas(self, session_factory, monkeypatch):
         client = make_client(session_factory, monkeypatch)
         body = client.get("/api/dev/status").json()
-        assert [p["key"] for p in body["personas"]] == ["admin", "organizer", "student", "user"]
+        assert [p["key"] for p in body["personas"]] == ["admin", "organizer", "student", "user", "director", "core", "volunteer", "leader", "acl"]
 
     def test_unknown_persona_is_rejected(self, session_factory, monkeypatch):
         client = make_client(session_factory, monkeypatch)
         assert switch(client, "root").status_code == 400
 
-    @pytest.mark.parametrize("persona,role", [("admin", "admin"), ("organizer", "organizer"), ("student", "user"), ("user", "user")])
+    @pytest.mark.parametrize("persona,role", [("admin", "admin"), ("organizer", "organizer"), ("student", "user"), ("user", "user"), ("director", "user"), ("core", "user"), ("volunteer", "user"), ("leader", "user"), ("acl", "user")])
     def test_each_persona_signs_in_with_the_right_role(self, session_factory, monkeypatch, persona, role):
         client = make_client(session_factory, monkeypatch)
         res = switch(client, persona)
@@ -134,11 +134,11 @@ class TestPersonas:
 
     def test_demo_accounts_have_no_password(self, session_factory, monkeypatch):
         client = make_client(session_factory, monkeypatch)
-        for persona in ("admin", "organizer", "student", "user"):
+        for persona in ("admin", "organizer", "student", "user", "director", "core", "volunteer", "leader", "acl"):
             switch(client, persona)
         db = session_factory()
         rows = db.query(models.User).all()
-        assert len(rows) == 4 and all(u.hashed_password is None for u in rows)
+        assert len(rows) == 9 and all(u.hashed_password is None for u in rows)
 
     def test_switching_twice_reuses_the_same_account(self, session_factory, monkeypatch):
         client = make_client(session_factory, monkeypatch)
@@ -264,3 +264,61 @@ class TestUnusableWhereTheSwitcherIsOff:
         db.refresh(user)
         token = start_session(db, user)["access_token"]
         assert client.get("/api/users/me", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+
+
+class TestDemoFest:
+    """The committee and visiting-college accounts share one demo fest, made when first needed."""
+
+    def roles(self, session_factory):
+        db = session_factory()
+        fest = db.query(models.Fest).filter(models.Fest.slug == "dev-demo-fest").first()
+        members = {m.user.email.split("@")[0]: m.role.value for m in db.query(models.FestMember).filter(models.FestMember.fest_id == fest.id).all()}
+        return db, fest, members
+
+    def test_each_committee_role_gets_its_access_level_in_the_demo_fest(self, session_factory, monkeypatch):
+        client = make_client(session_factory, monkeypatch)
+        for persona in ("organizer", "director", "core", "volunteer"):
+            assert switch(client, persona).status_code == 200
+        db, fest, members = self.roles(session_factory)
+        assert members == {"organizer": "owner", "director": "owner", "core": "core", "volunteer": "volunteer"}
+        assert fest.status.value == "live" and fest.review_status == "approved"
+
+    def test_the_leader_and_assistant_share_one_approved_contingent(self, session_factory, monkeypatch):
+        client = make_client(session_factory, monkeypatch)
+        switch(client, "acl")
+        switch(client, "leader")
+        db, fest, _ = self.roles(session_factory)
+        contingents = db.query(models.Contingent).filter(models.Contingent.fest_id == fest.id).all()
+        assert len(contingents) == 1 and contingents[0].status == "approved" and len(contingents[0].members) == 2
+        assert contingents[0].leader.email == "leader@dev.hiveout.test"
+        assert [a.user.email for a in contingents[0].assistants] == ["acl@dev.hiveout.test"]
+
+    def test_switching_again_makes_nothing_twice(self, session_factory, monkeypatch):
+        client = make_client(session_factory, monkeypatch)
+        for _ in range(2):
+            for persona in ("director", "leader", "acl"):
+                switch(client, persona)
+        db, fest, members = self.roles(session_factory)
+        assert members == {"director": "owner"} and db.query(models.Contingent).filter(models.Contingent.fest_id == fest.id).count() == 1
+        assert db.query(models.Fest).filter(models.Fest.slug == "dev-demo-fest").count() == 1
+
+    def test_a_role_removed_from_the_demo_fest_is_put_back_on_the_next_switch(self, session_factory, monkeypatch):
+        client = make_client(session_factory, monkeypatch)
+        switch(client, "core")
+        db, fest, _ = self.roles(session_factory)
+        db.query(models.FestMember).filter(models.FestMember.fest_id == fest.id).delete()
+        db.commit()
+        switch(client, "core")
+        assert self.roles(session_factory)[2] == {"core": "core"}
+
+    def test_accounts_made_before_the_demo_fest_join_it_when_it_appears(self, session_factory, monkeypatch):
+        client = make_client(session_factory, monkeypatch)
+        switch(client, "organizer")           # the organiser's first sign-in makes the fest
+        switch(client, "student")
+        db, fest, members = self.roles(session_factory)
+        assert members == {"organizer": "owner"}
+        for table in (models.FestMember, models.ContingentSettings, models.Fest):
+            db.query(table).delete()
+        db.commit()
+        switch(client, "core")                # the fest is made again and everyone who already exists is put back
+        assert self.roles(session_factory)[2] == {"organizer": "owner", "core": "core"}

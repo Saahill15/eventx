@@ -361,6 +361,53 @@ def cancel_my_registration(
     db.commit()
 
 
+def mark_attended(db: Session, event: models.Event, qr_code: str, user: models.User, at: datetime) -> models.EventRegistration:
+    """The rules at an event's door, for a live scan and for one synced later. The caller commits."""
+    fest_pass = (
+        db.query(models.FestPass)
+        .filter(models.FestPass.qr_code == qr_code, models.FestPass.fest_id == event.fest_id)
+        .first()
+    )
+    if not fest_pass:
+        raise HTTPException(status_code=404, detail="No pass with that code for this fest")
+    if fest_pass.status != models.FestPassStatusEnum.approved:
+        raise HTTPException(status_code=400, detail="Pass is blocked: entry denied")
+
+    if event.requires_registration:
+        registration = (
+            db.query(models.EventRegistration)
+            .filter(models.EventRegistration.fest_pass_id == fest_pass.id, models.EventRegistration.event_id == event.id)
+            .first()
+        )
+        if not registration:
+            raise HTTPException(status_code=400, detail="This student is not registered for the event")
+        if registration.approval_status != models.RegApprovalStatusEnum.approved:
+            raise HTTPException(status_code=400, detail="Registration is not approved yet")
+        if registration.awaiting_payment:
+            raise HTTPException(status_code=400, detail="Payment is still pending for this registration")
+    else:
+        # Open events have no registration: record attendance on demand
+        registration = (
+            db.query(models.EventRegistration)
+            .filter(models.EventRegistration.fest_pass_id == fest_pass.id, models.EventRegistration.event_id == event.id)
+            .first()
+        )
+        if not registration:
+            registration = models.EventRegistration(
+                fest_pass_id=fest_pass.id, event_id=event.id,
+                approval_status=models.RegApprovalStatusEnum.approved, payment_status=models.RegPaymentStatusEnum.unpaid,
+            )
+            db.add(registration)
+            db.flush()
+
+    if registration.attended:
+        raise HTTPException(status_code=400, detail="Already checked in to this event")
+    registration.attended = True
+    registration.attended_at = at
+    registration.attended_by = user.id
+    return registration
+
+
 # ─── POST /fest-events/{event_id}/check-in ───────────────────────────────────
 
 @router.post("/{event_id}/check-in", response_model=schemas.EventCheckInOut)
@@ -377,48 +424,7 @@ def check_in_to_event(
     if not is_fest_member(db, event.fest_id, current_user):
         raise HTTPException(status_code=403, detail="Only this fest's committee can check people in")
 
-    fest_pass = (
-        db.query(models.FestPass)
-        .filter(models.FestPass.qr_code == data.qr_code, models.FestPass.fest_id == event.fest_id)
-        .first()
-    )
-    if not fest_pass:
-        raise HTTPException(status_code=404, detail="No pass with that code for this fest")
-    if fest_pass.status != models.FestPassStatusEnum.approved:
-        raise HTTPException(status_code=400, detail="Pass is blocked: entry denied")
-
-    if event.requires_registration:
-        registration = (
-            db.query(models.EventRegistration)
-            .filter(models.EventRegistration.fest_pass_id == fest_pass.id, models.EventRegistration.event_id == event_id)
-            .first()
-        )
-        if not registration:
-            raise HTTPException(status_code=400, detail="This student is not registered for the event")
-        if registration.approval_status != models.RegApprovalStatusEnum.approved:
-            raise HTTPException(status_code=400, detail="Registration is not approved yet")
-        if registration.awaiting_payment:
-            raise HTTPException(status_code=400, detail="Payment is still pending for this registration")
-    else:
-        # Open events have no registration: record attendance on demand
-        registration = (
-            db.query(models.EventRegistration)
-            .filter(models.EventRegistration.fest_pass_id == fest_pass.id, models.EventRegistration.event_id == event_id)
-            .first()
-        )
-        if not registration:
-            registration = models.EventRegistration(
-                fest_pass_id=fest_pass.id, event_id=event_id,
-                approval_status=models.RegApprovalStatusEnum.approved, payment_status=models.RegPaymentStatusEnum.unpaid,
-            )
-            db.add(registration)
-            db.flush()
-
-    if registration.attended:
-        raise HTTPException(status_code=400, detail="Already checked in to this event")
-    registration.attended = True
-    registration.attended_at = datetime.utcnow()
-    registration.attended_by = current_user.id
+    registration = mark_attended(db, event, data.qr_code, current_user, datetime.utcnow())
     db.commit()
     db.refresh(registration)
     return schemas.EventCheckInOut(

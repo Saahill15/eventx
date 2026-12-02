@@ -140,7 +140,9 @@ The **Core team is not a team in the list**. It is the access level of the peopl
 
 ## 9. Day of the fest
 
-Volunteers and the committee scan pass QR codes: look up a pass, check in at the gate, check in at an event, undo a wrong scan (director and core only). Stats show passes issued and used, and per-event registered, waiting and attended.
+Volunteers and the committee scan pass QR codes (a student's fest pass or a visiting college person's pass; the scan shows the college and the events they are entered in): look up a pass, check in at the gate, check in at an event, undo a wrong scan (director and core only). Stats show passes issued and used, and per-event registered, waiting and attended.
+
+**Without internet:** open the gate page from the Gate tab and add it to the phone's home screen. While online, sign in there and tap **Download pass list**. If the connection drops, scans are checked against that list, kept on the phone and sent when internet returns; anything the server disagrees with appears under **Check these**. Use one phone per queue, update the list often, and keep a printed list as a backup.
 
 ## 10. Visiting colleges (contingents)
 
@@ -159,7 +161,7 @@ Many fests host other colleges. HiveOut lets each fest decide whether to, what t
 **For the college.** A "For other colleges" card appears on the live fest page. The visitor signs in (or signs up), registers their college, and becomes its **leader**. Registering is refused if the fest is not live, not taking colleges, or outside its window, if they already lead or help a team at this fest, or if the college already has one (unless the fest allows several; spelling and capitalisation are ignored). The leader can then:
 - correct the college's name,
 - add **helpers** by email (they need a HiveOut account and are told; up to the fest's limit; a helper can manage the roster and can leave, but cannot add helpers or withdraw),
-- keep the **roster**: name, optional email, phone, year and notes for each person, who need no accounts,
+- keep the **roster**: name, optional email, phone, year and notes for each person, who need no accounts. Each person has one **pass** for the whole fest: a link (*Pass*, *Copy link*) the leader sends them, which opens a QR code and the events they are entered in. There is never a second QR: events added later appear on the same pass, and a person who also has a HiveOut account (same email) uses their own fest pass, with the college events added to it,
 - see the status, and the code and name the committee gives them,
 - withdraw, which releases the code and name.
 
@@ -177,7 +179,7 @@ Visiting colleges compete for points. **Every number is the fest's own choice**:
 - **Event results.** Make an event a competition in its form ("Is it part of the competition between colleges?") and set the points for each place, for that event only (offered from the fest's usual points). After the event, record who placed where; points follow. Places can tie, and a result can be corrected by sending it again.
 - **Rules and penalties.** Write the rules of the competition with what breaking each costs (points off, disqualification, or both), for every event or one event. "Add the usual rules" gives a starter set (late arrival, unsporting behaviour, damage, unfair means, violence); edit or delete any. **Give a penalty** to a contingent, from a rule or with your own reason: points come off, and/or the contingent is disqualified from one event (its points there stop counting) or from the whole competition (it leaves the rankings and awards). **Lifting** a penalty after an appeal brings the points and a disqualified result back.
 - **Awards.** "Add the usual awards" gives best college, runner-up and third place; or add your own: a college by rank, a contingent by rank, the winner of one event, or one you give by hand. Winners are worked out live. A college award adds up all of that college's contingents; tied contingents share the award.
-- **Settings.** Starting points; whether the ranking counts the whole balance (after bidding) or only what events earned; whether **colleges** are ranked by the points of all their contingents added up or by **participation** (every person a college's contingents entered in an event, counted once for each event, so the best college is the one that took part the most); the usual points for events and for CL tasks; and whether the leaderboard and awards are public.
+- **Settings.** Starting points; whether the ranking counts the whole balance (after bidding) or only what events earned; whether **colleges** are ranked by the points of all their contingents added up or by **participation** (every person a college's contingents entered in an event, counted once for each event, so the best college is the one that took part the most); the usual points for events and for CL tasks; and whether the leaderboard and awards are public. Until it is public, leaders see their points going into the fest (starting points, CL meet tasks, the auction, penalties, corrections) but not the points won at events, and not their rank.
 
 **What a leader sees** (on their contingent page, once approved): their points and where they came from, every change, open auctions to bid on, the CL meets with the points *they* earned (never anyone else's), where they placed in events, and their penalties. They see their rank only once the leaderboard is public. **The public fest page** shows the awards, college standings and contingent standings when the committee turns the leaderboard on.
 

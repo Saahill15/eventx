@@ -10,7 +10,7 @@ from test_fixes import user_token, user_id  # noqa: F401
 from test_full import client, auth, create_college, make_organizer, reset_db, TestingSessionLocal  # noqa: F401
 from app import models
 
-APP_DIR = Path(__file__).resolve().parents[2] / "front" / "src" / "app"
+APP_DIR = Path(__file__).resolve().parents[2] / "frontend" / "src" / "app"
 
 
 def site_routes():
