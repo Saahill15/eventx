@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, Clock, MapPin, Tag } from "lucide-react";
-import { getEventById, getFestEvents } from "@/lib/api";
+import { ArrowRight, CalendarDays, Clock, MapPin, Tag } from "lucide-react";
+import { getEventById, getFestBySlug, getFestEvents } from "@/lib/api";
 import { formatDay, formatLongDay, formatTime, mapsLink, priceLabel, startOfToday } from "@/lib/format";
-import { PosterArt } from "@/components/Poster";
+import { PosterArt, PosterCard, SafeImg } from "@/components/Poster";
+import { stockPhoto } from "@/lib/stock";
 import { RegisterPanel } from "@/components/RegisterPanel";
 import { ShareButtons } from "@/components/ShareButtons";
-import { Programme } from "@/components/Programme";
 import { TicketShell } from "@/components/TicketShell";
 import { FadeUp, Reveal } from "@/components/motion";
 
@@ -28,7 +28,8 @@ export default async function EventPage({ params }: Props) {
   const event = await getEventById(id);
   if (!event) notFound();
 
-  const more = event.fest_slug ? ((await getFestEvents(event.fest_slug)) ?? []).filter((e) => e.id !== event.id) : [];
+  const [festEvents, fest] = event.fest_slug ? await Promise.all([getFestEvents(event.fest_slug), getFestBySlug(event.fest_slug)]) : [null, null];
+  const more = (festEvents ?? []).filter((e) => e.id !== event.id).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8);
   const spanDays = event.span_days ?? 1;
   const lastDay = spanDays > 1 ? new Date(new Date(event.date).getTime() + (spanDays - 1) * 86_400_000).toISOString() : event.date;
   const hasEnded = new Date(lastDay) < startOfToday();
@@ -90,12 +91,22 @@ export default async function EventPage({ params }: Props) {
               <RegisterPanel event={event} hasEnded={hasEnded} />
             </TicketShell>
           </FadeUp>
+          {event.fest_slug && (
+            <Link href={`/fests/${event.fest_slug}`} className="group relative mt-5 block h-40 overflow-hidden rounded-[1.5rem] bg-brand text-white shadow-[var(--shadow-card)]">
+              <SafeImg src={fest?.banner_url} fallback={stockPhoto("Fest", 900, event.fest_id ?? undefined)} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+              <span className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/40 to-ink/10" />
+              <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
+                <span className="min-w-0"><span className="block text-xs font-bold uppercase tracking-wide text-brand-soft">Part of</span><span className="block truncate font-display text-2xl font-semibold">{event.fest_name}</span>{fest?.event_count ? <span className="block text-sm text-white/75">{fest.event_count} events · see the full line-up</span> : null}</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-brand transition group-hover:translate-x-0.5"><ArrowRight className="h-4 w-4" /></span>
+              </span>
+            </Link>
+          )}
         </aside>
 
-        <div className="min-w-0 space-y-10 lg:order-1">
+        <div className="min-w-0 space-y-14 lg:order-1">
           <Reveal>
             <section aria-labelledby="about-h">
-              <h2 id="about-h" className="font-display text-2xl font-semibold sm:text-3xl">About this event</h2>
+              <h2 id="about-h" className="font-display text-[2rem] font-semibold leading-tight text-ink sm:text-[2.6rem]">About this event</h2>
               {event.description ? <p className="mt-3 max-w-[68ch] whitespace-pre-line text-lg leading-relaxed text-ink/80">{event.description}</p> : <p className="mt-3 text-mute">The organisers have not added a description yet.</p>}
               {event.cancelled && <p role="status" className="mt-6 rounded-2xl bg-red-50 px-5 py-4 font-semibold text-red-700">This event has been cancelled.{event.cancel_reason ? ` ${event.cancel_reason}` : ""}</p>}
               {event.extra_sections && event.extra_sections.length > 0 && (
@@ -107,12 +118,12 @@ export default async function EventPage({ params }: Props) {
           </Reveal>
           <Reveal>
             <section aria-labelledby="details-h">
-              <h2 id="details-h" className="font-display text-2xl font-semibold sm:text-3xl">Details</h2>
-              <dl className="mt-4 divide-y divide-line rounded-[1.25rem] bg-white ring-1 ring-line">
+              <h2 id="details-h" className="font-display text-[2rem] font-semibold leading-tight text-ink sm:text-[2.6rem]">Good to know</h2>
+              <dl className="mt-5 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                 {facts.map(({ icon: Icon, label, value }) => (
-                  <div key={label} className="flex items-start gap-3 px-5 py-4">
-                    <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-                    <div className="grid min-w-0 flex-1 gap-0.5 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4"><dt className="text-sm text-mute">{label}</dt><dd className="font-medium leading-snug">{value}</dd></div>
+                  <div key={label} className="flex items-start gap-4 rounded-[1.25rem] bg-white p-5 ring-1 ring-line">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-tint text-brand"><Icon className="h-5 w-5" /></span>
+                    <div className="min-w-0"><dt className="text-sm text-mute">{label}</dt><dd className="mt-0.5 font-semibold leading-snug text-ink">{value}</dd></div>
                   </div>
                 ))}
               </dl>
@@ -121,7 +132,17 @@ export default async function EventPage({ params }: Props) {
         </div>
       </div>
 
-      {more.length > 0 && <Reveal><div className="mt-16"><Programme events={more} title={`More from ${event.fest_name}`} /></div></Reveal>}
+      {more.length > 0 && (
+        <Reveal>
+          <section aria-labelledby="more-h" className="mt-20">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <h2 id="more-h" className="font-display text-[2rem] font-semibold leading-tight text-ink sm:text-[2.6rem]">More from {event.fest_name}</h2>
+              <Link href={`/fests/${event.fest_slug}`} className="mb-1 inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-brand hover:underline">Full line-up <ArrowRight className="h-4 w-4" /></Link>
+            </div>
+            <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">{more.map((e) => <PosterCard key={e.id} event={e} />)}</div>
+          </section>
+        </Reveal>
+      )}
     </div>
     </>
   );

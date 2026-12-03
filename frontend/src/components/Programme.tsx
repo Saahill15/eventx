@@ -1,66 +1,38 @@
-"use client";
-
 import Link from "next/link";
-import { motion } from "motion/react";
-import { useMemo, useState } from "react";
-import { Clock, MapPin } from "lucide-react";
+import { ArrowUpRight, MapPin } from "lucide-react";
 import type { FestEvent } from "@/lib/types";
-import { dayKey, formatLongDay, formatTime, priceLabel, registrationBadge } from "@/lib/format";
-import { EmptyState } from "./ui/bits";
+import { formatTime, priceLabel, registrationBadge } from "@/lib/format";
+import { PosterArt } from "./Poster";
 
-const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
-
-/** One event in a programme. Shows its time, place and what it costs or how to join. `note` marks a multi-day event ("Day 2 of 3"). */
+/**
+ * One event in a programme, led by its picture: the start time, title, place and what it costs or how to join.
+ * `note` marks a multi-day event ("Day 2 of 3").
+ */
 export function ProgrammeCard({ e, note }: { e: FestEvent; note?: string }) {
+  const free = e.is_free || !e.price;
+  const badge = e.requires_registration ? (registrationBadge(e) ?? (free ? "Register free" : priceLabel(e))) : priceLabel(e);
   return (
-    <Link href={`/events/${e.id}`} className="group flex flex-col gap-4 rounded-3xl bg-wash p-5 transition hover:bg-chip sm:flex-row sm:items-center sm:justify-between sm:p-6">
-              <div className="min-w-0">
-                {e.fest_name && <p className="mb-1 text-sm font-medium text-chip-ink">{e.fest_name}</p>}
-                <h3 className="font-display text-xl font-semibold leading-snug tracking-tight sm:text-2xl">{e.title}</h3>
-        {note && <p className="mt-1 text-sm font-semibold text-chip-ink">{note}</p>}
-                {e.description && <p className="mt-2 line-clamp-2 max-w-2xl text-mute">{e.description}</p>}
-              </div>
-              <div className="flex shrink-0 flex-wrap gap-2 sm:max-w-[14rem] sm:justify-end">
-                {e.time && <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-chip-ink shadow-[var(--shadow-card)]"><Clock className="h-3.5 w-3.5" />{formatTime(e.time)}</span>}
-                {e.location && <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-chip-ink shadow-[var(--shadow-card)]"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{e.location}</span></span>}
-                <span className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold ${e.is_free || !e.price ? "bg-mint text-emerald-800" : "bg-chip text-chip-ink"}`}>{e.requires_registration ? (registrationBadge(e) ?? ((e.is_free || !e.price) ? "Register free" : priceLabel(e))) : priceLabel(e)}</span>
-              </div>
+    <Link href={`/events/${e.id}`} className="group flex items-stretch gap-4 rounded-[1.25rem] bg-white p-3 ring-1 ring-line transition hover:shadow-[var(--shadow-pop)] hover:ring-brand/30 sm:gap-6 sm:p-4">
+      <span className="relative block w-28 shrink-0 overflow-hidden rounded-xl bg-brand sm:w-48 md:w-56">
+        <span className="absolute inset-0 transition duration-500 group-hover:scale-105"><PosterArt id={e.id} title={e.title} image={e.image_url} category={e.category} /></span>
+        <span className="absolute inset-0 bg-gradient-to-t from-ink/60 to-transparent sm:hidden" />
+        {e.time && <span className="absolute bottom-2 left-2 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-brand sm:hidden">{formatTime(e.time)}</span>}
+      </span>
+      <span className="hidden w-24 shrink-0 flex-col justify-center border-r border-line pr-6 sm:flex">
+        <span className="font-display text-2xl font-semibold leading-none text-ink">{e.time ? formatTime(e.time).replace(/\s?(am|pm)$/i, "") : "TBA"}</span>
+        <span className="mt-1 text-xs font-semibold uppercase tracking-wide text-mute">{e.time ? (formatTime(e.time).match(/(am|pm)$/i)?.[0] ?? "") : "Time"}</span>
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col justify-center py-1">
+        {e.category && <span className="text-xs font-semibold uppercase tracking-wide text-brand">{e.category}</span>}
+        <span className="mt-0.5 block font-display text-lg font-semibold leading-snug text-ink group-hover:text-brand sm:text-2xl">{e.title}</span>
+        {note && <span className="mt-0.5 block text-sm font-semibold text-brand">{note}</span>}
+        {e.description && <span className="mt-1 line-clamp-2 hidden max-w-2xl text-mute sm:block">{e.description}</span>}
+        <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          {e.location && <span className="flex min-w-0 items-center gap-1.5 text-mute"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{e.location}</span></span>}
+          <span className={`font-semibold ${free ? "text-emerald-700" : "text-ink"}`}>{badge}</span>
+        </span>
+      </span>
+      <span className="hidden h-10 w-10 shrink-0 items-center justify-center self-center rounded-full text-brand ring-1 ring-line transition group-hover:bg-brand group-hover:text-white group-hover:ring-brand md:flex"><ArrowUpRight className="h-4 w-4" /></span>
     </Link>
-  );
-}
-
-/** A programme: pick a day, then see each session with its time and place. */
-export function Programme({ events, title = "Programme" }: { events: FestEvent[]; title?: string }) {
-  const sorted = useMemo(() => [...events].sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "")), [events]);
-  const days = useMemo(() => Array.from(new Set(sorted.map((e) => dayKey(e.date)))), [sorted]);
-  const [day, setDay] = useState<string | null>(days[0] ?? null);
-
-  if (events.length === 0) return <EmptyState title="No events published yet" body="The committee has not added events. Check back soon." />;
-  const shown = sorted.filter((e) => !day || dayKey(e.date) === day);
-
-  return (
-    <div className="card p-6 sm:p-10">
-      <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2>
-      {day && <p className="mt-2 text-mute">{formatLongDay(day)}</p>}
-      <div className="no-scrollbar -mx-6 mt-6 flex gap-2 overflow-x-auto px-6 sm:mx-0 sm:px-0" role="tablist" aria-label="Pick a day">
-        {days.map((d, i) => {
-          const on = day === d;
-          return (
-            <button key={d} role="tab" aria-selected={on} onClick={() => setDay(d)} className="relative shrink-0 rounded-2xl px-5 py-3 text-sm font-semibold transition-colors">
-              {on ? <motion.span layoutId={`prog-${title}`} className="absolute inset-0 rounded-2xl bg-tint ring-1 ring-brand/50" transition={{ type: "spring", stiffness: 420, damping: 34 }} /> : <span className="absolute inset-0 rounded-2xl bg-chip" />}
-              <span className={`relative ${on ? "text-tint-ink" : "text-chip-ink"}`}>Day {i + 1} <span className="font-normal opacity-80">· {dayLabel(d)}</span></span>
-            </button>
-          );
-        })}
-      </div>
-
-      <ul className="mt-6 space-y-4">
-        {shown.map((e, i) => (
-          <motion.li key={e.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05, duration: 0.4 }}>
-            <ProgrammeCard e={e} />
-          </motion.li>
-        ))}
-      </ul>
-    </div>
   );
 }
