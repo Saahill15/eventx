@@ -17,7 +17,8 @@ const STATUS: Record<string, { label: string; tone: "neutral" | "green" | "red" 
 };
 
 /** Bell next to the profile button. Clicking it opens a dialog with the account's notices. There is no separate page. */
-export function NotificationBell() {
+/** `light` draws it white, for the see-through bar over the home spotlight. */
+export function NotificationBell({ light = false }: { light?: boolean }) {
   const { user } = useAuth();
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
@@ -42,7 +43,7 @@ export function NotificationBell() {
         onClick={() => setOpen(true)}
         aria-label={label}
         aria-haspopup="dialog"
-        className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink ring-1 ring-line transition hover:bg-tint hover:text-brand hover:ring-transparent active:scale-95"
+        className={`relative flex h-10 w-10 items-center justify-center rounded-full ring-1 transition active:scale-95 ${light ? "text-white ring-white/30 hover:bg-white/15" : "text-ink ring-line hover:bg-tint hover:text-brand hover:ring-transparent"}`}
       >
         <Bell className="h-[18px] w-[18px]" />
         {unread > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white ring-2 ring-white">{unread > 9 ? "9+" : unread}</span>}

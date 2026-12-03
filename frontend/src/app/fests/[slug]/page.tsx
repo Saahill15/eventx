@@ -48,7 +48,7 @@ export default async function FestPage({ params }: Props) {
         <HeroMedia image={fest.banner_url} video={fest.promo_video_url} />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/40 to-transparent" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink via-ink/25 to-transparent" />
-        <div className="relative mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 pb-10 sm:px-6 sm:pb-14 lg:flex-row lg:items-end lg:justify-between">
+        <div className="wrap relative flex w-full flex-col gap-6 pb-10 sm:pb-14 lg:flex-row lg:items-end lg:justify-between">
           <FadeUp className="min-w-0 max-w-3xl">
             <p className="text-sm font-semibold text-brand-soft">College fest{college ? ` · ${college.name}` : ""}</p>
             <h1 className="mt-3 text-balance font-display text-[2.9rem] font-semibold leading-[0.95] sm:text-7xl lg:text-[5.5rem]">{fest.name}</h1>
@@ -67,7 +67,7 @@ export default async function FestPage({ params }: Props) {
         </div>
       </section>
 
-      <div className="mx-auto mt-10 max-w-[1240px] space-y-5 px-4 sm:px-6">
+      <div className="wrap mt-10 space-y-5">
         {(fest.description || (fest.extra_sections && fest.extra_sections.length > 0)) && (
           <Reveal>
             <div className="card p-8 sm:p-10">

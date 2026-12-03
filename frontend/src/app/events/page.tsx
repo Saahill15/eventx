@@ -13,7 +13,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title="All events" photo="Music" lede="Gigs, hackathons, competitions and workshops from every fest on HiveOut. Filter by day, kind or price." />
-      <div className="relative z-10 mx-auto -mt-10 max-w-[1240px] px-4 pb-4 sm:px-6">
+      <div className="wrap mt-8 pb-4 sm:mt-10">
         {events === null ? <EmptyState title="We could not load events" body="Please check your connection and try again in a moment." /> : (
           <EventExplorer events={events} initial={{ q: sp.q, category: sp.category, date: sp.date, free: sp.free === "1", view: sp.view, when: sp.when }} />
         )}

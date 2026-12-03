@@ -83,7 +83,7 @@ export function Spotlight({ items }: { items: SpotlightItem[] }) {
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/45 to-ink/5" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink via-ink/20 to-transparent" />
 
-      <div className="relative mx-auto flex h-full max-w-[1240px] flex-col justify-end px-4 pb-24 sm:px-6 sm:pb-28">
+      <div className="wrap relative flex h-full flex-col justify-end pb-24 sm:pb-28">
         <AnimatePresence mode="wait">
           <motion.div key={s.key} initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: -12 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className="max-w-3xl">
             <p className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1.5 text-[13px] font-semibold text-white ring-1 ring-white/20 backdrop-blur-md">

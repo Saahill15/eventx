@@ -39,6 +39,16 @@ input, textarea { caret-color: var(--color-brand); }
 .tabular { font-variant-numeric: tabular-nums; }
 * { scrollbar-color: #c3c8dc transparent; }
 
+/* The page width: lines up with the top bar's padding on laptops, stops growing on big monitors */
+@utility wrap {
+  width: 100%;
+  max-width: 1760px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @variant sm { padding-inline: 1.5rem; }
+  @variant lg { padding-inline: 2rem; }
+}
+
 @layer components {
   .card { background: #fff; border-radius: var(--radius-card); box-shadow: var(--shadow-card); border: 1px solid var(--color-line); }
   .dots { background-image: none; }

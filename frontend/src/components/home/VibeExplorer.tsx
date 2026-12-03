@@ -34,7 +34,7 @@ export function VibeExplorer({ events }: { events: FestEvent[] }) {
       ))}
       <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/80 to-ink/40" />
 
-      <div className="relative mx-auto grid max-w-[1240px] gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+      <div className="wrap relative grid gap-10 py-16 sm:py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-brand-soft">Explore by vibe</p>
           <h2 id="vibe-h" className="mt-2 font-display text-4xl font-semibold leading-[1.02] sm:text-5xl">What are you in the mood for?</h2>

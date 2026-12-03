@@ -30,7 +30,7 @@ export function FestExplorer({ fests, colleges, initialCollege }: { fests: Fest[
         {used.map((c) => <Chip key={c.id} active={college === c.id} onClick={() => setCollege(college === c.id ? null : c.id)}>{c.name}</Chip>)}
       </div></div>
       {shown.length === 0 ? <EmptyState title="No fests match that" body="Try a different search or clear the college filter." /> : (
-        <AnimatedList items={shown} getKey={(f) => f.id} render={(f) => <FestPoster fest={f} college={nameOf(f.college_id)} />} className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4" />
+        <AnimatedList items={shown} getKey={(f) => f.id} render={(f) => <FestPoster fest={f} college={nameOf(f.college_id)} />} className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 min-[1900px]:grid-cols-6" />
       )}
     </div>
   );

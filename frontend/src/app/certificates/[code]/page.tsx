@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Check a certificate", robots: { inde
 export default async function CertificatePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   return (
-    <div className="mx-auto max-w-[1240px] px-5 pb-10 pt-10 sm:px-8 sm:pt-14">
+    <div className="wrap pb-10 pt-10 sm:pt-14">
       <CertificateCheckPage code={code} />
     </div>
   );

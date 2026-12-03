@@ -71,7 +71,7 @@ export function AuthForm({ mode, next, expired }: { mode: "login" | "signup"; ne
   }
 
   return (
-    <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-[1240px] gap-6 px-5 py-6 sm:px-8 lg:grid-cols-2">
+    <div className="wrap grid min-h-[calc(100vh-4rem)] gap-6 py-6 lg:grid-cols-2">
       <motion.aside initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6 }} className="relative hidden min-h-[640px] overflow-hidden rounded-[2rem] bg-ink p-12 text-white lg:flex lg:flex-col lg:justify-between">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={stockPhoto("Music", 1400)} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover opacity-70" />

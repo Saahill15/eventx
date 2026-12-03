@@ -10,12 +10,12 @@ export function PageHeader({ title, lede, photo = "Fest", children }: { title: s
         <img src={stockPhoto(photo, 1800)} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover opacity-55" />
         <div className="absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/60 to-ink/20" />
         <div className="absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent" />
-        <div className="relative mx-auto max-w-[1240px] px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16">
+        <div className="wrap relative pb-12 pt-12 sm:pb-14 sm:pt-16">
           <h1 className="font-display text-[2.75rem] font-semibold leading-[0.98] sm:text-7xl">{title}</h1>
           {lede && <p className="mt-4 max-w-xl text-lg text-white/80">{lede}</p>}
         </div>
       </section>
-      {children && <div className="relative z-10 mx-auto -mt-10 max-w-[1240px] px-4 sm:px-6">{children}</div>}
+      {children && <div className="wrap mt-8 sm:mt-10">{children}</div>}
     </>
   );
 }

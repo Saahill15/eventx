@@ -59,7 +59,7 @@ export default async function Home() {
     <>
       <Spotlight items={spotlight(fests ?? [], upcoming, collegeName)} />
 
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
+      <div className="wrap">
         {/* The finder floats over the bottom of the spotlight */}
         <div className="relative z-10 -mt-14 rounded-[1.5rem] bg-white p-3 shadow-[var(--shadow-pop)] ring-1 ring-line sm:p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -78,8 +78,8 @@ export default async function Home() {
 
         {festList.length > 0 && (
           <Section title="Fests to watch" sub="Full line-ups, venues and passes, all in one place." id="fests-h" href="/fests" link="All fests">
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4 lg:grid-rows-2">
-              <div className="col-span-2 lg:row-span-2"><FestPoster fest={festList[0]} college={collegeName(festList[0].college_id)} size="lg" /></div>
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4 lg:grid-rows-2 2xl:grid-cols-6 2xl:grid-rows-1">
+              <div className="col-span-2 lg:row-span-2 2xl:row-span-1"><FestPoster fest={festList[0]} college={collegeName(festList[0].college_id)} size="lg" /></div>
               {festList.slice(1, 5).map((f) => <FestPoster key={f.id} fest={f} college={collegeName(f.college_id)} />)}
             </div>
           </Section>
@@ -89,7 +89,7 @@ export default async function Home() {
       <VibeExplorer events={upcoming} />
       {colleges && colleges.length > 0 && <CampusMarquee colleges={colleges} />}
 
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
+      <div className="wrap">
         <Reveal>
           <section className="relative mt-20 overflow-hidden rounded-[1.75rem] bg-ink sm:mt-28">
             {/* eslint-disable-next-line @next/next/no-img-element */}

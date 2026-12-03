@@ -56,14 +56,14 @@ export function StudentVerification() {
     setBusy(false);
   };
 
-  if (!status) return <div className="card p-7" id="student"><Skeleton className="h-24" /></div>;
+  if (!status) return <div className="scroll-mt-24 rounded-[1.5rem] bg-white p-6 ring-1 ring-line sm:p-8" id="student"><Skeleton className="h-24" /></div>;
 
   const until = status.verified_until ? new Date(status.verified_until).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : null;
 
   return (
-    <section id="student" className="card space-y-4 p-7">
+    <section id="student" className="scroll-mt-24 space-y-4 rounded-[1.5rem] bg-white p-6 ring-1 ring-line sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-semibold tracking-tight">Student status</h2>
+        <h2 className="font-display text-2xl font-semibold text-ink">Student status</h2>
         {status.verified ? <Pill tone="green">Verified until {until}</Pill> : <Pill tone="amber">Not verified</Pill>}
       </div>
       <p className="text-sm text-mute">Verified students can join fest teams and book student prices. Use your college email; the code proves you can read it.</p>

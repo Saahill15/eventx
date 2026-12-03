@@ -10,7 +10,7 @@ export function CampusMarquee({ colleges }: { colleges: College[] }) {
   const rows = [colleges.slice(0, half), colleges.slice(half).length ? colleges.slice(half) : colleges.slice(0, half)];
   return (
     <section aria-labelledby="campus-h" className="mt-20 overflow-hidden border-y border-line bg-white py-12 sm:mt-28 sm:py-16">
-      <div className="mx-auto mb-8 flex max-w-[1240px] items-end justify-between gap-4 px-4 sm:px-6">
+      <div className="wrap mb-8 flex items-end justify-between gap-4">
         <div>
           <h2 id="campus-h" className="font-display text-[1.75rem] font-semibold leading-tight text-ink sm:text-[2.25rem]">Campuses on HiveOut</h2>
           <p className="mt-1 text-mute">Tap a college to see its fests.</p>

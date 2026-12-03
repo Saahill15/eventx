@@ -74,7 +74,7 @@ export function TopBar() {
   return (
     <>
       <header className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300 ${clear ? "border-transparent bg-gradient-to-b from-ink/50 to-transparent" : "border-line bg-white/95 backdrop-blur-md"}`}>
-        <div className="relative flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="wrap relative flex h-16 items-center justify-between gap-3">
           <div className="flex items-center gap-6">
           <Link href="/" aria-label="HiveOut home" className="flex h-10 shrink-0 items-center rounded-lg transition hover:opacity-85">
             <Image src="/logo.png" alt="HiveOut" width={116} height={28} priority className={`h-[22px] w-auto max-w-none transition ${clear ? "brightness-0 invert" : ""}`} />
@@ -95,7 +95,7 @@ export function TopBar() {
             <button onClick={() => setSearch(true)} aria-label="Search" className={`${round} ${pathname === "/" && clear ? "" : "lg:hidden"}`}><Search className="h-[18px] w-[18px]" /></button>
             {loading ? <div className="h-10 w-10" /> : user ? (
               <>
-              <NotificationBell />
+              <NotificationBell light={clear} />
               <div className="relative hidden md:block" ref={menuRef}>
                 <button onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu} aria-label="Account menu" className="flex h-10 w-10 items-center justify-center rounded-full bg-tint text-sm font-semibold text-brand transition hover:bg-brand hover:text-white active:scale-95">{user.name.trim().charAt(0).toUpperCase()}</button>
                 <AnimatePresence>

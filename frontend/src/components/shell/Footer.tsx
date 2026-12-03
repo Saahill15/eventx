@@ -4,7 +4,7 @@ import Link from "next/link";
 export function Footer() {
   return (
     <footer className="mt-20 border-t border-line bg-white sm:mt-28">
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
+      <div className="wrap">
         <div className="grid gap-10 py-12 sm:grid-cols-[1.6fr_1fr_1fr_1fr]">
           <div>
             <Image src="/logo.png" alt="HiveOut" width={116} height={28} className="h-6 w-auto" />

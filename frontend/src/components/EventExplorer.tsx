@@ -92,7 +92,7 @@ export function EventExplorer({ events, initial }: { events: FestEvent[]; initia
       ) : view === "list" ? (
         <AnimatedList items={shown} getKey={(e) => e.id} render={(e) => <TicketRow event={e} />} className="space-y-3" />
       ) : (
-        <AnimatedList items={shown} getKey={(e) => e.id} render={(e) => <PosterCard event={e} />} className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4" />
+        <AnimatedList items={shown} getKey={(e) => e.id} render={(e) => <PosterCard event={e} />} className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 min-[1900px]:grid-cols-6" />
       )}
     </div>
   );

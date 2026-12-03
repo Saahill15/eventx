@@ -56,7 +56,7 @@ export default async function EventPage({ params }: Props) {
       <section className="relative overflow-hidden bg-ink text-white">
         <div className="absolute inset-0 scale-110 opacity-60 blur-2xl"><PosterArt id={event.id} title="" image={event.image_url} category={event.category} eager /></div>
         <div className="absolute inset-0 bg-gradient-to-b from-ink/40 via-ink/70 to-ink" />
-        <div className="relative mx-auto grid max-w-[1240px] gap-8 px-4 py-10 sm:px-6 sm:py-14 md:grid-cols-[17rem_minmax(0,1fr)] md:items-end lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-12">
+        <div className="wrap relative grid gap-8 py-10 sm:py-14 md:grid-cols-[17rem_minmax(0,1fr)] md:items-end lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-12">
           <FadeUp><div className="mx-auto aspect-[4/5] w-56 overflow-hidden rounded-[1.25rem] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/15 sm:w-64 md:mx-0 md:w-full"><PosterArt id={event.id} title={event.title} image={event.image_url} category={event.category} eager /></div></FadeUp>
           <FadeUp delay={0.06} className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -81,7 +81,7 @@ export default async function EventPage({ params }: Props) {
         </div>
       </section>
 
-    <div className="mx-auto max-w-[1240px] px-4 pt-10 sm:px-6 sm:pt-14">
+    <div className="wrap pt-10 sm:pt-14">
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_400px]">
         {/* The ticket: beside the details on desktop, first on phones */}
         <aside id="ticket" className="scroll-mt-24 lg:sticky lg:top-24 lg:order-2 lg:self-start">
