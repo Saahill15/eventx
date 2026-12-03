@@ -23,7 +23,7 @@ function TierForm({ eventId, tier, onDone }: { eventId: number; tier?: Tier; onD
     catch (err) { setError(err instanceof Error ? err.message : "Could not save."); setBusy(false); }
   };
   return (
-    <div className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-black/10">
+    <div className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-ink/10">
       <ErrorNote>{error}</ErrorNote>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Name"><input className="field" required maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Early bird" /></Field>
@@ -63,7 +63,7 @@ export function TierEditor({ eventId, onCount }: { eventId: number | null; onCou
         {tiers.map((t) => (
           <li key={t.id}>
             {editing === t.id ? <TierForm eventId={eventId} tier={t} onDone={() => { setEditing(null); load(); }} /> : (
-              <div className="rounded-2xl bg-white px-4 py-3 ring-1 ring-black/10">
+              <div className="rounded-2xl bg-white px-4 py-3 ring-1 ring-ink/10">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex flex-wrap items-center gap-2 font-semibold">{t.name}<Pill tone={STATUS[t.status].tone}>{STATUS[t.status].text}</Pill></p>
                   <p className="font-semibold">{t.price === 0 ? "Free" : inr(t.price)}{t.student_price !== null && <span className="ml-2 text-sm font-normal text-mute">students {inr(t.student_price)}</span>}</p>

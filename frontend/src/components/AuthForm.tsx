@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { stockPhoto } from "@/lib/stock";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -70,14 +71,15 @@ export function AuthForm({ mode, next, expired }: { mode: "login" | "signup"; ne
   }
 
   return (
-    <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-[1760px] gap-6 px-5 py-6 sm:px-8 lg:grid-cols-2">
-      <motion.aside initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6 }} className="relative hidden overflow-hidden rounded-[2rem] bg-ink p-12 lg:flex lg:flex-col lg:justify-between">
-        <svg className="absolute -right-16 -top-16 h-96 w-96 opacity-20" viewBox="0 0 100 115" aria-hidden><path d="M50 4 94 29v57L50 111 6 86V29z" fill="none" stroke="#f5a300" strokeWidth="2" /><path d="M50 24 76 39v37L50 91 24 76V39z" fill="none" stroke="#f5a300" strokeWidth="2" /></svg>
-        <svg className="absolute -bottom-20 -left-10 h-80 w-80 opacity-20" viewBox="0 0 100 115" aria-hidden><path d="M50 4 94 29v57L50 111 6 86V29z" fill="#f5a300" /></svg>
-        <p className="relative text-sm font-semibold text-brand">HiveOut</p>
+    <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-[1240px] gap-6 px-5 py-6 sm:px-8 lg:grid-cols-2">
+      <motion.aside initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6 }} className="relative hidden min-h-[640px] overflow-hidden rounded-[2rem] bg-ink p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={stockPhoto("Music", 1400)} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover opacity-70" />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/50 to-ink/20" />
+        <p className="relative text-sm font-semibold text-white/85">HiveOut</p>
         <div className="relative">
-          <h2 className="font-display text-5xl font-bold leading-[1.02] tracking-[-0.02em] text-white">Your fest season starts here.</h2>
-          <ul className="mt-8 space-y-4">{PERKS.map(({ icon: Icon, text }) => <li key={text} className="flex items-center gap-3 font-medium text-white"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-brand"><Icon className="h-5 w-5" /></span>{text}</li>)}</ul>
+          <h2 className="font-display text-5xl font-semibold leading-[1.02] tracking-[-0.01em]">Your fest season starts here.</h2>
+          <ul className="mt-8 space-y-4">{PERKS.map(({ icon: Icon, text }) => <li key={text} className="flex items-center gap-3 font-medium"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 backdrop-blur"><Icon className="h-5 w-5" /></span>{text}</li>)}</ul>
         </div>
       </motion.aside>
 
@@ -86,7 +88,7 @@ export function AuthForm({ mode, next, expired }: { mode: "login" | "signup"; ne
           <h1 className="font-display text-4xl font-semibold tracking-[-0.02em]">{isSignup ? "Create your account" : "Welcome back"}</h1>
           <p className="mb-8 mt-2 text-mute">{isSignup ? "One free account for every fest on HiveOut." : "Sign in to see your passes and register for events."}</p>
           <GoogleButton onCredential={google} label={isSignup ? "signup_with" : "signin_with"} />
-          <div className="my-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-mute"><span className="h-px flex-1 bg-black/10" />or with email<span className="h-px flex-1 bg-black/10" /></div>
+          <div className="my-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-mute"><span className="h-px flex-1 bg-ink/10" />or with email<span className="h-px flex-1 bg-ink/10" /></div>
           <form onSubmit={submit} className="space-y-4">
             <ErrorNote>{error}</ErrorNote>
             {error.toLowerCase().includes("admin sign-in") && <p className="text-sm"><Link href="/admin/login" className="font-semibold underline underline-offset-4">Go to the admin sign-in</Link></p>}
@@ -108,7 +110,7 @@ export function AuthForm({ mode, next, expired }: { mode: "login" | "signup"; ne
             {!isSignup && <p className="-mt-2 text-right text-sm"><Link href="/forgot-password" className="font-semibold text-mute underline underline-offset-4 hover:text-ink">Forgot password?</Link></p>}
             {isSignup && <Field label="Confirm password"><input className="field" type={showPassword ? "text" : "password"} required autoComplete="new-password" value={f.confirm} onChange={set("confirm")} /></Field>}
             {isSignup && (
-              <label className="flex items-start gap-3 text-sm text-neutral-700">
+              <label className="flex items-start gap-3 text-sm text-ink/80">
                 <input type="checkbox" required className="mt-0.5 h-4 w-4 accent-[#111]" checked={f.accept_terms} onChange={set("accept_terms")} />
                 <span>I agree to HiveOut&apos;s terms of use and privacy policy.</span>
               </label>

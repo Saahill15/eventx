@@ -28,7 +28,7 @@ export function CompleteProfile() {
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="finish-title" className="fixed inset-0 z-[115] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+    <div role="dialog" aria-modal="true" aria-labelledby="finish-title" className="fixed inset-0 z-[115] flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm">
       <form onSubmit={save} className="card w-full max-w-md space-y-5 p-8 shadow-[var(--shadow-pop)]">
         <div>
           <h2 id="finish-title" className="font-display text-3xl font-bold tracking-tight">One last step{user.first_name ? `, ${user.first_name}` : ""}</h2>
@@ -36,7 +36,7 @@ export function CompleteProfile() {
         </div>
         <ErrorNote>{error}</ErrorNote>
         {!user.date_of_birth && <Field label="Date of birth" hint="You need to be at least 13."><input className="field" type="date" required autoComplete="bday" min="1920-01-01" max={latestBirthday()} value={dob} onChange={(e) => setDob(e.target.value)} /></Field>}
-        <label className="flex items-start gap-3 text-sm text-neutral-700">
+        <label className="flex items-start gap-3 text-sm text-ink/80">
           <input type="checkbox" required className="mt-0.5 h-4 w-4 accent-[#111]" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
           <span>I agree to HiveOut&apos;s terms of use and privacy policy.</span>
         </label>

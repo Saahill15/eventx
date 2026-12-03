@@ -113,7 +113,7 @@ export function GateScanner({ slug, events = [], canUndo }: { slug: string; even
       {issues.length > 0 && (
         <div className="card border border-red-200 p-5">
           <div className="mb-2 flex items-center justify-between gap-3"><h3 className="font-display text-lg font-semibold">Check these ({issues.length})</h3><button onClick={() => { gate.clearProblems(slug); refresh(); }} className="text-sm font-semibold underline underline-offset-4">Clear</button></div>
-          <ul className="divide-y divide-black/5">{issues.map((p) => <li key={p.id} className="py-2 text-sm"><span className="font-semibold">{p.name}</span>: {p.text}</li>)}</ul>
+          <ul className="divide-y divide-ink/5">{issues.map((p) => <li key={p.id} className="py-2 text-sm"><span className="font-semibold">{p.name}</span>: {p.text}</li>)}</ul>
         </div>
       )}
 
@@ -143,7 +143,7 @@ export function GateScanner({ slug, events = [], canUndo }: { slug: string; even
       {log.length > 0 && (
         <div className="card p-6">
           <h3 className="mb-3 font-display text-lg font-semibold">Just checked in</h3>
-          <ul className="divide-y divide-black/5">{log.map((r) => <li key={r.entry!.id} className="flex items-center justify-between gap-3 py-2.5 text-sm"><span className="min-w-0 truncate font-medium">{r.text}</span>{mayUndo && r.entry!.event_id === null && <button onClick={() => reverse(r)} className="shrink-0 font-semibold text-red-600 hover:underline">Undo</button>}</li>)}</ul>
+          <ul className="divide-y divide-ink/5">{log.map((r) => <li key={r.entry!.id} className="flex items-center justify-between gap-3 py-2.5 text-sm"><span className="min-w-0 truncate font-medium">{r.text}</span>{mayUndo && r.entry!.event_id === null && <button onClick={() => reverse(r)} className="shrink-0 font-semibold text-red-600 hover:underline">Undo</button>}</li>)}</ul>
         </div>
       )}
     </div>

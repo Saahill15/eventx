@@ -66,7 +66,7 @@ export function ShortLinkCard({ slug, live }: { slug: string; live: boolean }) {
       <ErrorNote>{error}</ErrorNote>
 
       {!link.enabled ? (
-        <p className="rounded-2xl bg-wash px-4 py-3 text-sm text-neutral-700">Custom short links are part of a paid plan{full ? `. Your current link, ${full}, keeps working.` : "."}</p>
+        <p className="rounded-2xl bg-wash px-4 py-3 text-sm text-ink/80">Custom short links are part of a paid plan{full ? `. Your current link, ${full}, keeps working.` : "."}</p>
       ) : link.name && !editing ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="rounded-full bg-wash px-4 py-2 font-semibold">{full}</p>
@@ -79,8 +79,8 @@ export function ShortLinkCard({ slug, live }: { slug: string; live: boolean }) {
           {!editing && <Button onClick={() => setEditing(true)}>Claim a short link</Button>}
           {editing && (
             <>
-              <div className="flex max-w-xl items-center overflow-hidden rounded-[0.9rem] border border-black/10 bg-white focus-within:border-brand focus-within:shadow-[0_0_0_4px_rgba(245,163,0,0.35)]">
-                <span className="select-none border-r border-black/10 bg-wash px-4 py-3 text-sm text-mute">{HOST}/</span>
+              <div className="flex max-w-xl items-center overflow-hidden rounded-[0.9rem] border border-ink/10 bg-white focus-within:border-brand focus-within:shadow-[0_0_0_4px_rgba(245,163,0,0.35)]">
+                <span className="select-none border-r border-ink/10 bg-wash px-4 py-3 text-sm text-mute">{HOST}/</span>
                 <input autoFocus className="min-w-0 flex-1 bg-transparent px-4 py-3 text-[0.95rem] outline-none" placeholder="your-fest" maxLength={40} value={name} onChange={(e) => setName(e.target.value.toLowerCase().replace(/\s+/g, "-"))} aria-label="Short link name" />
               </div>
               <p role="status" className={`min-h-5 text-sm ${result?.available ? "font-semibold text-emerald-700" : "text-red-700"}`}>

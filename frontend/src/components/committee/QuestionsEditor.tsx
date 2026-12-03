@@ -26,7 +26,7 @@ export function QuestionsEditor({ value, onChange, locked }: { value: QuestionDr
           <div key={q.id ?? `new-${i}`} className="space-y-2 rounded-2xl bg-wash p-4">
             <div className="flex gap-2">
               <input className="field" placeholder="Question, e.g. Team name" maxLength={200} value={q.label} disabled={fixed} onChange={(e) => set(i, { label: e.target.value })} />
-              {!fixed && <button type="button" aria-label="Remove question" onClick={() => onChange(value.filter((_, n) => n !== i))} className="rounded-xl px-3 text-mute hover:bg-black/5 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+              {!fixed && <button type="button" aria-label="Remove question" onClick={() => onChange(value.filter((_, n) => n !== i))} className="rounded-xl px-3 text-mute hover:bg-ink/5 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <select className="field w-auto" value={q.kind} disabled={fixed} onChange={(e) => set(i, { kind: e.target.value as QuestionDraft["kind"] })}>{Object.entries(KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>

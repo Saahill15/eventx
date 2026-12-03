@@ -58,7 +58,7 @@ function TeamEditor({ slug, team, members, canGrantCore, onDone }: { slug: strin
           {members.filter((m) => String(m.id) !== head).map((m) => {
             const on = coHeads.includes(m.id);
             return (
-              <label key={m.id} className={`flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ${on ? "ring-2 ring-ink" : "ring-black/10"} ${!on && coHeads.length >= MAX_CO_HEADS ? "opacity-50" : ""}`}>
+              <label key={m.id} className={`flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ${on ? "ring-2 ring-ink" : "ring-ink/10"} ${!on && coHeads.length >= MAX_CO_HEADS ? "opacity-50" : ""}`}>
                 <input type="checkbox" checked={on} disabled={!on && coHeads.length >= MAX_CO_HEADS} onChange={() => toggleCo(m.id)} />
                 <span className="truncate">{m.user_name}</span>
               </label>
@@ -67,7 +67,7 @@ function TeamEditor({ slug, team, members, canGrantCore, onDone }: { slug: strin
         </div>
       </fieldset>
 
-      <div className="space-y-2 rounded-2xl bg-white p-4 ring-1 ring-black/10">
+      <div className="space-y-2 rounded-2xl bg-white p-4 ring-1 ring-ink/10">
         <p className="text-sm font-semibold">Permissions</p>
         {canGrantCore && !!head && (
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={giveCore} onChange={(e) => setGiveCore(e.target.checked)} />
@@ -152,7 +152,7 @@ export function TeamsPanel({ slug, teams, members, canEdit, canGrantCore, reload
       )}
 
       {canEdit && (
-        <form onSubmit={add} className="flex flex-wrap items-end gap-3 border-t border-black/5 pt-5">
+        <form onSubmit={add} className="flex flex-wrap items-end gap-3 border-t border-ink/5 pt-5">
           <div className="min-w-[14rem] flex-1"><Field label="Add a team"><input className="field" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="e.g. Hospitality" /></Field></div>
           <Button type="submit" disabled={busy || !name.trim()}>Add team</Button>
         </form>

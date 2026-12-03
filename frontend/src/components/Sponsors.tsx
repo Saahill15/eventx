@@ -14,7 +14,7 @@ function Tile({ s }: { s: Sponsor }) {
   const logo = mediaSrc(s.logo_url);
   const body = (
     <>
-      <div className={`flex w-full items-center justify-center rounded-2xl bg-white p-3 ring-1 ring-black/5 transition group-hover:ring-black/20 ${t.box}`}>
+      <div className={`flex w-full items-center justify-center rounded-2xl bg-white p-3 ring-1 ring-ink/5 transition group-hover:ring-ink/20 ${t.box}`}>
         {logo
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={logo} alt={s.name} loading="lazy" className="h-full w-full object-contain" />

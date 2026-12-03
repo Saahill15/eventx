@@ -120,12 +120,12 @@ export function TeamTab({ slug, myRole }: { slug: string; myRole: FestRole }) {
 
       {invites.length > 0 && (
         <div className="space-y-3">
-          <p className="text-sm font-semibold text-neutral-600">Waiting for them to accept</p>
+          <p className="text-sm font-semibold text-mute">Waiting for them to accept</p>
           {invites.map((inv) => (
             <div key={inv.id} className="card flex items-center justify-between gap-4 p-4 sm:p-5">
               <div className="min-w-0">
                 <p className="truncate font-semibold">{inv.user_name}</p>
-                <p className="truncate text-sm text-neutral-500">{inv.user_email}{inv.team_name ? ` · ${inv.team_role && inv.team_role !== "member" ? `${POSITION[inv.team_role]} of ` : "in "}${inv.team_name}` : ""} · invited {formatDay(inv.created_at)}</p>
+                <p className="truncate text-sm text-mute">{inv.user_email}{inv.team_name ? ` · ${inv.team_role && inv.team_role !== "member" ? `${POSITION[inv.team_role]} of ` : "in "}${inv.team_name}` : ""} · invited {formatDay(inv.created_at)}</p>
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <Pill tone="neutral">{LABEL[inv.role]}</Pill>
@@ -163,7 +163,7 @@ export function TeamTab({ slug, myRole }: { slug: string; myRole: FestRole }) {
                 <div className="flex items-center justify-between gap-4">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{m.user_name}{m.user_id === user?.id ? " (you)" : ""}</p>
-                    <p className="truncate text-sm text-neutral-500">{[m.title, m.team_name, m.reports_to_name ? `reports to ${m.reports_to_name}` : null].filter(Boolean).join(" · ") || m.user_email}</p>
+                    <p className="truncate text-sm text-mute">{[m.title, m.team_name, m.reports_to_name ? `reports to ${m.reports_to_name}` : null].filter(Boolean).join(" · ") || m.user_email}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
                     {m.team_role && m.team_role !== "member" && m.team_name && <Pill tone="green">{POSITION[m.team_role]} · {m.team_name}</Pill>}

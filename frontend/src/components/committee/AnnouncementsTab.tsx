@@ -55,7 +55,7 @@ export function AnnouncementsTab({ slug, live, events }: { slug: string; live: b
                 <div className="min-w-0"><p className="font-semibold">{a.title}</p><p className="text-xs text-mute">{when(a.created_at)} · {a.event_title ? `Registered for ${a.event_title}` : "Whole fest"}{a.email_requested ? ` · emailed ${a.emails_sent}${a.emails_failed ? `, ${a.emails_failed} failed` : ""}` : ""}</p></div>
                 <button onClick={() => remove(a.id)} className="shrink-0 text-sm font-semibold text-red-600 hover:underline">Remove</button>
               </div>
-              <p className="mt-2 whitespace-pre-line text-sm text-neutral-700">{a.body}</p>
+              <p className="mt-2 whitespace-pre-line text-sm text-ink/80">{a.body}</p>
             </div>
           ))}
         </div>

@@ -3,30 +3,39 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, CornerDownLeft, Search, Tent } from "lucide-react";
+import { CalendarDays, CornerDownLeft, Search, Tent, X } from "lucide-react";
 import { api } from "@/lib/api";
 import type { Fest, FestEvent } from "@/lib/types";
 import { formatDay } from "@/lib/format";
 
 interface Hit { key: string; href: string; title: string; sub: string; kind: "fest" | "event" }
 
-/** Press "/" or Cmd/Ctrl+K anywhere to jump to a fest or event. */
-export function SearchPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+// Fests and events are fetched once per page load and shared by every search box
+let cache: Promise<[Fest[], FestEvent[]]> | null = null;
+const loadAll = () => (cache ??= Promise.all([api<Fest[]>("/api/fests/").catch(() => []), api<FestEvent[]>("/api/events/").catch(() => [])]));
+
+/**
+ * A search field that shows matching fests and events right under itself, in place. Enter opens the highlighted
+ * match, or searches all events when nothing matches. Used in the top bar and on the home page.
+ */
+export function InlineSearch({ autoFocus = false, onClose, size = "md", placeholder = "Search fests, events or venues", menuClass = "inset-x-0", inputId }: { inputId?: string; autoFocus?: boolean; onClose?: () => void; size?: "md" | "lg"; placeholder?: string; menuClass?: string }) {
   const router = useRouter();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
   const [fests, setFests] = useState<Fest[]>([]);
   const [events, setEvents] = useState<FestEvent[]>([]);
-  const [active, setActive] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [active, setActive] = useState(0);
 
+  const load = () => { if (!loaded) loadAll().then(([f, e]) => { setFests(f); setEvents(e); setLoaded(true); }); };
+  useEffect(() => { if (autoFocus) { input.current?.focus(); load(); setOpen(true); } }, [autoFocus]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!open) return;
-    setQ(""); setActive(0);
-    setTimeout(() => inputRef.current?.focus(), 50);
-    if (loaded) return;
-    Promise.all([api<Fest[]>("/api/fests/").catch(() => []), api<FestEvent[]>("/api/events/").catch(() => [])]).then(([f, e]) => { setFests(f); setEvents(e); setLoaded(true); });
-  }, [open, loaded]);
+    const away = (e: MouseEvent) => { if (wrap.current && !wrap.current.contains(e.target as Node)) { setOpen(false); onClose?.(); } };
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [onClose]);
 
   const hits = useMemo<Hit[]>(() => {
     const term = q.trim().toLowerCase();
@@ -37,41 +46,44 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
 
   useEffect(() => { setActive(0); }, [q]);
 
-  const go = (h: Hit | undefined) => { if (!h) return; onClose(); router.push(h.href); };
+  const close = () => { setOpen(false); onClose?.(); };
+  const go = (href: string) => { close(); setQ(""); router.push(href); };
+  const submit = () => (hits[active] && q.trim() ? go(hits[active].href) : go(q.trim() ? `/events?q=${encodeURIComponent(q.trim())}` : "/events"));
 
   const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowDown") { e.preventDefault(); setActive((i) => Math.min(i + 1, hits.length - 1)); }
+    if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((i) => Math.min(i + 1, hits.length - 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
-    else if (e.key === "Enter") { e.preventDefault(); if (hits[active]) go(hits[active]); else { onClose(); router.push(`/events?q=${encodeURIComponent(q)}`); } }
-    else if (e.key === "Escape") onClose();
+    else if (e.key === "Enter") { e.preventDefault(); submit(); }
+    else if (e.key === "Escape") { input.current?.blur(); close(); }
   };
 
+  const lg = size === "lg";
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[12vh]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-          <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} aria-hidden />
-          <motion.div role="dialog" aria-label="Search" initial={{ y: -12, scale: 0.97, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: -8, scale: 0.98, opacity: 0 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} className="glass relative w-full max-w-xl overflow-hidden rounded-3xl shadow-[var(--shadow-pop)]">
-            <div className="flex items-center gap-3 border-b border-black/5 px-5">
-              <Search className="h-5 w-5 text-mute" />
-              <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} placeholder="Search fests, events, venues" aria-label="Search" className="h-14 flex-1 bg-transparent text-base outline-none placeholder:text-neutral-400" />
-              <kbd className="hidden rounded-md bg-black/5 px-1.5 py-0.5 text-xs text-mute sm:block">esc</kbd>
-            </div>
-            <ul className="max-h-[50vh] overflow-y-auto p-2">
-              {hits.length === 0 && <li className="px-4 py-8 text-center text-sm text-mute">{loaded ? "Nothing found. Press Enter to search all events." : "Loading…"}</li>}
-              {hits.map((h, i) => (
-                <li key={h.key}>
-                  <button onMouseEnter={() => setActive(i)} onClick={() => go(h)} className={`flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition ${i === active ? "bg-black/5" : ""}`}>
-                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${h.kind === "fest" ? "bg-chip text-chip-ink" : "bg-lilac text-violet-800"}`}>{h.kind === "fest" ? <Tent className="h-5 w-5" /> : <CalendarDays className="h-5 w-5" />}</span>
-                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{h.title}</span><span className="block truncate text-sm text-mute">{h.sub}</span></span>
-                    {i === active && <CornerDownLeft className="h-4 w-4 text-mute" />}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div ref={wrap} className="relative w-full">
+      <div className={`flex w-full items-center gap-3 rounded-full bg-white ring-1 transition focus-within:ring-2 focus-within:ring-brand/40 ${lg ? "h-14 pl-5 pr-2 shadow-[var(--shadow-card)] ring-line" : "h-10 pl-4 pr-1.5 ring-line"}`}>
+        <Search className={`shrink-0 text-brand ${lg ? "h-5 w-5" : "h-4 w-4"}`} />
+        <input ref={input} id={inputId} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => { load(); setOpen(true); }} onKeyDown={onKey} placeholder={placeholder} aria-label="Search fests and events" role="combobox" aria-expanded={open} aria-controls="search-hits" aria-autocomplete="list"
+          className={`min-w-0 flex-1 bg-transparent outline-none placeholder:text-mute ${lg ? "text-base" : "text-sm"}`} />
+        {lg ? <button type="button" onClick={submit} className="flex h-10 shrink-0 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white transition hover:bg-brand-lift">Search</button>
+          : onClose && <button type="button" onClick={close} aria-label="Close search" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-mute transition hover:bg-wash hover:text-ink"><X className="h-4 w-4" /></button>}
+      </div>
+      <AnimatePresence>
+        {open && (
+          <motion.ul id="search-hits" role="listbox" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }}
+            className={`absolute ${menuClass} top-[calc(100%+8px)] z-[70] max-h-[60vh] overflow-y-auto rounded-2xl bg-white p-1.5 text-left shadow-[var(--shadow-pop)] ring-1 ring-line`}>
+            {hits.length === 0 && <li className="px-4 py-6 text-center text-sm text-mute">{loaded ? "Nothing found. Press Enter to search all events." : "Loading…"}</li>}
+            {hits.map((h, i) => (
+              <li key={h.key} role="option" aria-selected={i === active}>
+                <button type="button" onMouseEnter={() => setActive(i)} onClick={() => go(h.href)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${i === active ? "bg-tint" : ""}`}>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-wash text-brand">{h.kind === "fest" ? <Tent className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}</span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-ink">{h.title}</span><span className="block truncate text-xs text-mute">{h.sub}</span></span>
+                  {i === active && <CornerDownLeft className="h-4 w-4 text-mute" />}
+                </button>
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

@@ -15,7 +15,7 @@ interface AuthEvent { id: number; at: string; portal: string; email: string | nu
 const REASON: Record<string, string> = { bad_credentials: "Wrong password", not_admin: "Not an admin", locked: "Blocked after too many tries", disabled: "Suspended account", admin_on_public_page: "Admin used the public page" };
 
 const Row = ({ href, title, sub, right }: { href: string; title: string; sub?: string; right?: string }) => (
-  <Link href={href} className="flex items-center justify-between gap-3 border-b border-[var(--ws-border)] px-5 py-3 last:border-b-0 hover:bg-black/[0.015]">
+  <Link href={href} className="flex items-center justify-between gap-3 border-b border-[var(--ws-border)] px-5 py-3 last:border-b-0 hover:bg-ink/[0.015]">
     <div className="min-w-0"><p className="truncate text-[14px] font-medium">{title}</p>{sub && <p className="truncate text-[13px] text-mute">{sub}</p>}</div>
     {right && <span className="shrink-0 text-[13px] text-mute">{right}</span>}
   </Link>

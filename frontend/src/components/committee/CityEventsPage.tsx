@@ -48,7 +48,7 @@ export function CityEventsPage() {
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 font-semibold">{e.title}<Pill tone={st.tone}>{st.label}</Pill>{e.cancelled && <Pill tone="red">Cancelled</Pill>}</p>
                     <p className="mt-0.5 text-sm text-mute">{formatDay(e.date)}{e.location ? ` · ${e.location}` : ""} · {priceLabel(e)}</p>
-                    {e.status === "rejected" && e.reject_reason && <p className="mt-2 text-sm text-neutral-700"><span className="font-semibold">HiveOut said:</span> {e.reject_reason}</p>}
+                    {e.status === "rejected" && e.reject_reason && <p className="mt-2 text-sm text-ink/80"><span className="font-semibold">HiveOut said:</span> {e.reject_reason}</p>}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {e.status === "approved" && <Button href={`/events/${e.id}`} variant="ghost" size="sm">View</Button>}

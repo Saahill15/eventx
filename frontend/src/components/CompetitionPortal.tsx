@@ -17,7 +17,7 @@ function NameRow({ slug, a, n, balance, reload }: { slug: string; a: MyAuction; 
   const base = `/api/fests/${slug}/auctions/${a.id}/names/${n.id}/bid`;
   const act = async (fn: () => Promise<unknown>) => { setBusy(true); setError(""); try { await fn(); setAmount(""); reload(); } catch (e) { setError(e instanceof Error ? e.message : "That did not work."); } setBusy(false); };
   return (
-    <li className={`rounded-2xl border p-4 ${n.i_won ? "border-emerald-300 bg-mint/40" : "border-black/10"}`}>
+    <li className={`rounded-2xl border p-4 ${n.i_won ? "border-emerald-300 bg-mint/40" : "border-ink/10"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold">{n.name}{n.code && <span className="ml-2 text-[12px] font-normal text-mute">{n.code}</span>}</p>
         {a.status === "closed" ? <p className="text-sm">{n.i_won ? <strong className="text-emerald-800">You won this name</strong> : n.winner_label ? <span className="text-mute">Won by {n.winner_label}</span> : <span className="text-mute">Not sold</span>}</p>
@@ -66,7 +66,7 @@ export function CompetitionPortal({ slug, term }: { slug: string; term: string }
         {d.disqualified && <div className="mt-4"><Notice tone="warn">Your {term} has been disqualified from the competition, so it is left out of the rankings and awards.</Notice></div>}
         <button onClick={() => setShowLedger(!showLedger)} className="mt-4 text-sm font-semibold underline underline-offset-4">{showLedger ? "Hide" : "See"} every change to your points</button>
         {showLedger && (
-          <ul className="mt-3 divide-y divide-black/5 rounded-2xl bg-wash px-4 text-sm">
+          <ul className="mt-3 divide-y divide-ink/5 rounded-2xl bg-wash px-4 text-sm">
             {d.ledger.length === 0 ? <li className="py-3 text-mute">Nothing yet.</li> : d.ledger.map((e) => <li key={e.id} className="flex justify-between gap-3 py-2.5"><span className="min-w-0">{e.reason}</span><span className={`shrink-0 font-semibold ${e.points < 0 ? "text-red-600" : "text-emerald-700"}`}>{signed(e.points)}</span></li>)}
           </ul>
         )}
@@ -103,7 +103,7 @@ export function CompetitionPortal({ slug, term }: { slug: string; term: string }
       {d.events.length > 0 && (
         <section className="card space-y-2 p-6 sm:p-8" aria-label="Event results">
           <h3 className="font-display text-xl font-bold tracking-tight">Where you placed</h3>
-          <ul className="divide-y divide-black/5 text-sm">{d.events.map((e) => <li key={`${e.contingent_label}-${e.place}`} className="flex justify-between gap-3 py-2.5"><span>{e.contingent_label} · place {e.place}</span><span className={`font-semibold ${e.disqualified ? "text-red-600" : "text-emerald-700"}`}>{e.disqualified ? "Disqualified" : d.event_points_hidden ? "" : signed(e.points)}</span></li>)}</ul>
+          <ul className="divide-y divide-ink/5 text-sm">{d.events.map((e) => <li key={`${e.contingent_label}-${e.place}`} className="flex justify-between gap-3 py-2.5"><span>{e.contingent_label} · place {e.place}</span><span className={`font-semibold ${e.disqualified ? "text-red-600" : "text-emerald-700"}`}>{e.disqualified ? "Disqualified" : d.event_points_hidden ? "" : signed(e.points)}</span></li>)}</ul>
           {d.event_points_hidden && <p className="text-sm text-mute">The points from events are shown once the committee publishes the leaderboard.</p>}
         </section>
       )}
@@ -111,7 +111,7 @@ export function CompetitionPortal({ slug, term }: { slug: string; term: string }
       {d.penalties.length > 0 && (
         <section className="card space-y-2 p-6 sm:p-8" aria-label="Penalties">
           <h3 className="font-display text-xl font-bold tracking-tight">Penalties</h3>
-          <ul className="divide-y divide-black/5 text-sm">{d.penalties.map((p) => <li key={p.id} className="py-2.5"><p className="font-medium">{p.reason}</p><p className="text-[13px] text-mute">{[p.points ? `−${p.points} points` : null, p.disqualified ? (p.event_title ? `disqualified from ${p.event_title}` : "disqualified from the competition") : null].filter(Boolean).join(" · ")}. If you think it is a mistake, talk to the committee.</p></li>)}</ul>
+          <ul className="divide-y divide-ink/5 text-sm">{d.penalties.map((p) => <li key={p.id} className="py-2.5"><p className="font-medium">{p.reason}</p><p className="text-[13px] text-mute">{[p.points ? `−${p.points} points` : null, p.disqualified ? (p.event_title ? `disqualified from ${p.event_title}` : "disqualified from the competition") : null].filter(Boolean).join(" · ")}. If you think it is a mistake, talk to the committee.</p></li>)}</ul>
         </section>
       )}
     </div>

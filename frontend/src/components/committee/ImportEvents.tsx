@@ -54,10 +54,10 @@ export function ImportEvents({ slug, onDone, onClose }: { slug: string; onDone: 
       {result && result.rows.length > 0 && result.created === 0 && (
         <>
           <p className="text-sm font-semibold">{problems.length === 0 ? `All ${result.valid} rows look right.` : `${problems.length} of ${result.rows.length} rows need fixing. Fix them in your spreadsheet and upload it again.`}</p>
-          <div className="max-h-96 overflow-auto rounded-2xl ring-1 ring-black/5">
+          <div className="max-h-96 overflow-auto rounded-2xl ring-1 ring-ink/5">
             <table className="w-full text-left text-sm">
               <thead className="sticky top-0 bg-wash text-xs uppercase tracking-wider text-mute"><tr><th className="px-4 py-2">Row</th><th className="px-4 py-2">Event</th><th className="px-4 py-2">Problems</th></tr></thead>
-              <tbody className="divide-y divide-black/5">
+              <tbody className="divide-y divide-ink/5">
                 {result.rows.map((r) => (
                   <tr key={r.line} className={r.errors.length ? "bg-red-50/60" : ""}>
                     <td className="px-4 py-2 text-mute">{r.line}</td>

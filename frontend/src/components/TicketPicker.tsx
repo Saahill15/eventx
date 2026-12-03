@@ -49,7 +49,7 @@ export function TicketPicker({ event, verified, tierId, setTierId, promo, setPro
             const price = verified && t.student_price !== null ? t.student_price : t.price;
             const on = t.status === "on_sale";
             return (
-              <label key={t.id} className={`flex cursor-pointer items-start gap-3 rounded-2xl p-3.5 ring-1 transition ${tierId === t.id ? "bg-white ring-2 ring-ink" : "bg-white/60 ring-black/10"} ${on ? "" : "cursor-not-allowed opacity-60"}`}>
+              <label key={t.id} className={`flex cursor-pointer items-start gap-3 rounded-2xl p-3.5 ring-1 transition ${tierId === t.id ? "bg-white ring-2 ring-ink" : "bg-white/60 ring-ink/10"} ${on ? "" : "cursor-not-allowed opacity-60"}`}>
                 <input type="radio" name="ticket" className="mt-1" checked={tierId === t.id} disabled={!on} onChange={() => setTierId(t.id)} />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-baseline justify-between gap-2"><span className="font-semibold">{t.name}</span><span className="font-semibold">{price === 0 ? "Free" : inr(price)}{verified && t.student_price !== null && <span className="ml-1 text-xs font-normal text-mute line-through">{inr(t.price)}</span>}</span></span>

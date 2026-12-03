@@ -1,6 +1,6 @@
 import type { Leaderboard as Board } from "@/lib/types";
 
-const MEDAL = ["bg-amber-200 text-amber-900", "bg-neutral-200 text-neutral-800", "bg-orange-200 text-orange-900"];
+const MEDAL = ["bg-amber-200 text-amber-900", "bg-tint text-ink", "bg-orange-200 text-orange-900"];
 const badge = (rank: number | null) => (
   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${rank && rank <= 3 ? MEDAL[rank - 1] : "bg-chip text-chip-ink"}`}>{rank ?? "–"}</span>
 );

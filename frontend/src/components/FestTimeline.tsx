@@ -28,8 +28,8 @@ export function FestTimeline({ events }: { events: FestEvent[] }) {
         {days.map((d) => {
           const on = day === d;
           return (
-            <button key={d} onClick={() => setDay(d)} aria-pressed={on} className="relative flex h-20 w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-2xl bg-wash transition hover:bg-neutral-200">
-              {on && <motion.span layoutId="timeline-day" className="absolute inset-0 rounded-2xl bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+            <button key={d} onClick={() => setDay(d)} aria-pressed={on} className="relative flex h-20 w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-2xl bg-wash transition hover:bg-tint">
+              {on && <motion.span layoutId="timeline-day" className="absolute inset-0 rounded-2xl bg-brand" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
               <span className={`relative font-display text-2xl font-bold leading-none ${on ? "text-white" : ""}`}>{formatDayNumber(d)}</span>
               <span className={`relative mt-1 text-[11px] font-bold tracking-wider ${on ? "text-white/70" : "text-mute"}`}>{formatMonthShort(d)}</span>
             </button>
@@ -44,7 +44,7 @@ export function FestTimeline({ events }: { events: FestEvent[] }) {
       {day && <p className="mb-6 mt-6 font-display text-xl font-bold tracking-tight">{formatLongDay(day)}</p>}
 
       {shown.length === 0 ? <EmptyState title="Nothing on this day" body="Try another day or category." /> : (
-        <ol className="relative space-y-4 border-l-2 border-black/10 pl-6 sm:pl-8">
+        <ol className="relative space-y-4 border-l-2 border-ink/10 pl-6 sm:pl-8">
           {shown.map((e, i) => {
             const t = tintFor(e.id);
             return (

@@ -32,7 +32,7 @@ export function GoogleButton({ onCredential, label = "continue_with" }: { onCred
     if (process.env.NODE_ENV !== "development") return null;
     return (
       <div>
-        <button type="button" disabled className="flex h-12 w-full items-center justify-center gap-3 rounded-full border border-black/10 bg-white text-sm font-semibold text-mute opacity-60">
+        <button type="button" disabled className="flex h-12 w-full items-center justify-center gap-3 rounded-full border border-ink/10 bg-white text-sm font-semibold text-mute opacity-60">
           <GoogleMark /> Continue with Google
         </button>
         <p className="mt-1.5 text-center text-xs text-mute">Development only: set NEXT_PUBLIC_GOOGLE_CLIENT_ID to switch this on.</p>

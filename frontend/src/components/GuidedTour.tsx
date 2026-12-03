@@ -86,7 +86,7 @@ export function GuidedTour({ steps, onClose }: { steps: TourStep[]; onClose: (fi
       >
         <p className="text-xs font-semibold uppercase tracking-wider text-mute">{i + 1} of {steps.length}</p>
         <h2 className="font-display text-lg font-bold leading-snug tracking-tight">{step.title}</h2>
-        <div className="text-sm leading-relaxed text-neutral-700">{step.body}</div>
+        <div className="text-sm leading-relaxed text-ink/80">{step.body}</div>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
           <button type="button" onClick={() => onClose(false)} className="whitespace-nowrap text-sm font-semibold text-mute underline underline-offset-4 hover:text-ink">Skip tour</button>
           <div className="flex flex-wrap justify-end gap-2">

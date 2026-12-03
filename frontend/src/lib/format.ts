@@ -67,6 +67,29 @@ export function isThisWeek(e: Pick<FestEvent, "date">): boolean {
   return d >= start && d < end;
 }
 
+/** A local calendar-day key, "YYYY-MM-DD", for today plus `offset` days */
+export function localDayKey(offset = 0): string {
+  const d = startOfToday();
+  d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export type When = "weekend" | "week";
+
+/** This weekend is the coming Saturday and Sunday (or what is left of it); this week is the next seven days. */
+export function inWhen(e: Pick<FestEvent, "date">, when: When): boolean {
+  if (when === "week") return isThisWeek(e);
+  const start = startOfToday();
+  const dow = start.getDay(); // 0 Sunday
+  const sat = new Date(start);
+  sat.setDate(start.getDate() + (dow === 0 ? -1 : 6 - dow));
+  const end = new Date(sat);
+  end.setDate(sat.getDate() + 2);
+  const from = sat < start ? start : sat;
+  const d = parse(e.date);
+  return d >= from && d < end;
+}
+
 export function mapsLink(venue: string, area?: string | null): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([venue, area].filter(Boolean).join(", "))}`;
 }

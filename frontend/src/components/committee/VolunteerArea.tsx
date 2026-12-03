@@ -26,7 +26,7 @@ function MeetingRead({ slug, id }: { slug: string; id: number }) {
   useEffect(() => { api<FestMeetingDetail>(`/api/fests/${slug}/meetings/${id}`).then(setM).catch(() => {}); }, [slug, id]);
   if (!m) return <Skeleton className="mt-3 h-20" />;
   return (
-    <div className="mt-3 space-y-3 border-t border-black/5 pt-3 text-sm">
+    <div className="mt-3 space-y-3 border-t border-ink/5 pt-3 text-sm">
       {m.agenda && <div><p className="font-semibold">Agenda</p><p className="whitespace-pre-line text-mute">{m.agenda}</p></div>}
       {m.minutes && <div><p className="font-semibold">What was decided</p><p className="whitespace-pre-line text-mute">{m.minutes}</p></div>}
       {m.actions.length > 0 && <div><p className="font-semibold">Action items</p><ul className="text-mute">{m.actions.map((a) => <li key={a.id}>{a.status === "done" ? "Done" : "To do"}: {a.title}{a.assignee_name ? ` (${a.assignee_name})` : ""}</li>)}</ul></div>}
@@ -71,13 +71,13 @@ function Home({ slug, go }: { slug: string; go: (id: Id) => void }) {
       <section className="card p-5" aria-label="Coming up">
         <div className="mb-3 flex items-center justify-between"><h2 className="text-[15px] font-semibold">Coming up for you</h2><button onClick={() => go("duty")} className="text-[13px] font-semibold underline underline-offset-4">All duties</button></div>
         {next.length === 0 ? <p className="text-sm text-mute">No duties or meetings in the next two weeks.</p> : (
-          <ul className="divide-y divide-black/5">{next.map((u, i) => <li key={i} className="flex items-center justify-between gap-3 py-2.5"><div className="min-w-0"><p className="truncate font-semibold">{u.title}</p><p className="text-sm text-mute">{u.detail ?? ""}</p></div><div className="shrink-0 text-right text-sm"><p className="font-semibold">{formatDay(u.when.slice(0, 10))}</p>{u.time && <p className="text-mute">{formatTime(u.time)}</p>}</div></li>)}</ul>
+          <ul className="divide-y divide-ink/5">{next.map((u, i) => <li key={i} className="flex items-center justify-between gap-3 py-2.5"><div className="min-w-0"><p className="truncate font-semibold">{u.title}</p><p className="text-sm text-mute">{u.detail ?? ""}</p></div><div className="shrink-0 text-right text-sm"><p className="font-semibold">{formatDay(u.when.slice(0, 10))}</p>{u.time && <p className="text-mute">{formatTime(u.time)}</p>}</div></li>)}</ul>
         )}
       </section>
       <section className="card p-5" aria-label="My tasks">
         <div className="mb-3 flex items-center justify-between"><h2 className="text-[15px] font-semibold">Your tasks</h2><button onClick={() => go("tasks")} className="text-[13px] font-semibold underline underline-offset-4">All tasks</button></div>
         {tasks.length === 0 ? <p className="text-sm text-mute">Nothing assigned to you.</p> : (
-          <ul className="divide-y divide-black/5">{tasks.slice(0, 5).map((t) => <li key={t.id} className="flex items-center justify-between gap-3 py-2.5"><span className="truncate font-semibold">{t.title}</span><span className="shrink-0 text-sm">{t.overdue ? <Pill tone="red">Overdue</Pill> : t.due_date ? <span className="text-mute">due {formatDay(t.due_date)}</span> : null}</span></li>)}</ul>
+          <ul className="divide-y divide-ink/5">{tasks.slice(0, 5).map((t) => <li key={t.id} className="flex items-center justify-between gap-3 py-2.5"><span className="truncate font-semibold">{t.title}</span><span className="shrink-0 text-sm">{t.overdue ? <Pill tone="red">Overdue</Pill> : t.due_date ? <span className="text-mute">due {formatDay(t.due_date)}</span> : null}</span></li>)}</ul>
         )}
       </section>
       <div className="lg:col-span-2"><MyTeamPanel slug={slug} /></div>

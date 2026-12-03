@@ -7,7 +7,7 @@ import { Plus } from "lucide-react";
 export function Faq({ items }: { items: { q: string; a: string }[] }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <div className="divide-y divide-black/5">
+    <div className="divide-y divide-ink/5">
       {items.map((it, i) => (
         <div key={it.q}>
           <button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="flex w-full items-center justify-between gap-4 py-5 text-left">

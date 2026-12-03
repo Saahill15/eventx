@@ -22,9 +22,9 @@ export function DelegatePassPage({ slug, code }: { slug: string; code: string })
     );
   }
   return (
-    <article className="mx-auto max-w-md space-y-5 rounded-3xl bg-white p-7 text-center shadow-sm ring-1 ring-black/10" aria-label="Fest pass">
+    <article className="mx-auto max-w-md space-y-5 rounded-3xl bg-white p-7 text-center shadow-sm ring-1 ring-ink/10" aria-label="Fest pass">
       <p className="text-xs font-bold uppercase tracking-[0.25em] text-mute">{pass.fest_name}</p>
-      <div className="mx-auto w-fit rounded-2xl bg-white p-3 ring-1 ring-black/10"><QRCodeSVG value={pass.code} size={208} aria-label="Pass QR code" /></div>
+      <div className="mx-auto w-fit rounded-2xl bg-white p-3 ring-1 ring-ink/10"><QRCodeSVG value={pass.code} size={208} aria-label="Pass QR code" /></div>
       <div>
         <p className="font-display text-3xl font-bold tracking-tight">{pass.name}</p>
         <p className="text-mute">{pass.contingent_label === pass.college_name ? pass.college_name : `${pass.contingent_label} · ${pass.college_name}`}</p>
@@ -33,7 +33,7 @@ export function DelegatePassPage({ slug, code }: { slug: string; code: string })
       <div className="text-left">
         <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-chip-ink">Your events</p>
         {pass.events.length === 0 ? <p className="text-sm text-mute">Nothing yet. Your events show up here once your leader enters you.</p> : (
-          <ul className="divide-y divide-black/5 text-sm">{pass.events.map((e, i) => <li key={i} className="py-2.5"><p className="font-semibold">{e.title}</p><p className="text-mute">{formatDay(e.date)}{e.time ? ` · ${e.time}` : ""}{e.location ? ` · ${e.location}` : ""}</p></li>)}</ul>
+          <ul className="divide-y divide-ink/5 text-sm">{pass.events.map((e, i) => <li key={i} className="py-2.5"><p className="font-semibold">{e.title}</p><p className="text-mute">{formatDay(e.date)}{e.time ? ` · ${e.time}` : ""}{e.location ? ` · ${e.location}` : ""}</p></li>)}</ul>
         )}
       </div>
       <p className="text-xs text-mute">Show this at the gate. This one QR is your pass for the whole fest. <Link href={`/fests/${pass.fest_slug}`} className="font-semibold underline underline-offset-4">About the fest</Link></p>

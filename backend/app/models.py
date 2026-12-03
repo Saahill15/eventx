@@ -341,6 +341,8 @@ class Fest(Base):
     tagline    = Column(String(500), nullable=True)
     banner_url = Column(String(500), nullable=True)
     logo_url   = Column(String(500), nullable=True)
+    # A short promo or aftermovie: an MP4/WebM file or a YouTube link, played muted on the spotlight
+    promo_video_url = Column(String(500), nullable=True)
     college_id = Column(Integer, ForeignKey("colleges.id"), nullable=True)
     status     = Column(Enum(FestStatusEnum), default=FestStatusEnum.draft)
     created_at = Column(DateTime(timezone=True), server_default=func.now())

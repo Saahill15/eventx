@@ -16,7 +16,7 @@ export function SectionsEditor({ value, onChange, hint }: { value: ExtraSection[
         <div key={i} className="space-y-2 rounded-2xl bg-wash p-4">
           <div className="flex gap-2">
             <input className="field" placeholder="Title, e.g. Rules" maxLength={80} value={s.title} onChange={(e) => set(i, { title: e.target.value })} />
-            <button type="button" aria-label="Remove section" onClick={() => onChange(value.filter((_, n) => n !== i))} className="rounded-xl px-3 text-mute hover:bg-black/5 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+            <button type="button" aria-label="Remove section" onClick={() => onChange(value.filter((_, n) => n !== i))} className="rounded-xl px-3 text-mute hover:bg-ink/5 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
           </div>
           <textarea className="field min-h-24" placeholder="Details" maxLength={2000} value={s.body} onChange={(e) => set(i, { body: e.target.value })} />
         </div>

@@ -30,7 +30,7 @@ export function OrgChart({ members, meId }: { members: Member[]; meId?: number }
           {m.team_name && <Pill tone="neutral">{m.team_name}</Pill>}
         </div>
         {reports.length > 0 && (
-          <ul className="ml-4 border-l border-black/10 pl-5">
+          <ul className="ml-4 border-l border-ink/10 pl-5">
             {reports.map((r) => <Node key={r.id} m={r} />)}
           </ul>
         )}

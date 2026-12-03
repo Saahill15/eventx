@@ -10,7 +10,6 @@ import { ShareButtons } from "@/components/ShareButtons";
 import { Programme } from "@/components/Programme";
 import { TicketShell } from "@/components/TicketShell";
 import { FadeUp, Reveal } from "@/components/motion";
-import { InfoChip } from "@/components/ui/bits";
 
 type Props = { params: Promise<{ id: string }> };
 export const revalidate = 30;
@@ -45,58 +44,85 @@ export default async function EventPage({ params }: Props) {
     ...(event.requires_registration && event.registration_deadline ? [{ icon: Clock, label: "Register by", value: formatLongDay(event.registration_deadline) }] : []),
   ];
 
+  const keyFacts = [
+    { icon: CalendarDays, label: "When", value: dateText + (event.time ? ` · ${formatTime(event.time)}${event.end_time ? `–${formatTime(event.end_time)}` : ""}` : "") },
+    { icon: MapPin, label: "Where", value: event.location ?? "Venue to be announced" },
+    { icon: Tag, label: "Price", value: priceLabel(event) },
+  ];
+
   return (
     <>
-      <section className="dots relative overflow-hidden px-4 pb-12 pt-10 text-center sm:pt-16">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-white/70 to-transparent" aria-hidden />
-        <div className="relative mx-auto max-w-4xl">
-          <FadeUp className="flex flex-wrap justify-center gap-2.5">
-            <InfoChip icon={<CalendarDays className="h-4 w-4" />}>{dateText}</InfoChip>
-            {event.location && <InfoChip icon={<MapPin className="h-4 w-4" />}>{event.location}</InfoChip>}
+      {/* The band: the event's picture blurred wide behind its poster, title and the three things people look for */}
+      <section className="relative overflow-hidden bg-ink text-white">
+        <div className="absolute inset-0 scale-110 opacity-60 blur-2xl"><PosterArt id={event.id} title="" image={event.image_url} category={event.category} eager /></div>
+        <div className="absolute inset-0 bg-gradient-to-b from-ink/40 via-ink/70 to-ink" />
+        <div className="relative mx-auto grid max-w-[1240px] gap-8 px-4 py-10 sm:px-6 sm:py-14 md:grid-cols-[17rem_minmax(0,1fr)] md:items-end lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-12">
+          <FadeUp><div className="mx-auto aspect-[4/5] w-56 overflow-hidden rounded-[1.25rem] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/15 sm:w-64 md:mx-0 md:w-full"><PosterArt id={event.id} title={event.title} image={event.image_url} category={event.category} eager /></div></FadeUp>
+          <FadeUp delay={0.06} className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              {event.category && <span className="rounded-full bg-white/15 px-3 py-1 text-sm font-semibold ring-1 ring-white/25 backdrop-blur">{event.category}</span>}
+              {event.cancelled && <span className="rounded-full bg-red-600 px-3 py-1 text-sm font-semibold">Cancelled</span>}
+              {event.fest_slug && <p className="text-white/75">Part of <Link href={`/fests/${event.fest_slug}`} className="font-semibold text-white underline-offset-4 hover:underline">{event.fest_name}</Link>{event.college_name ? ` · ${event.college_name}` : ""}</p>}
+            </div>
+            <h1 className="mt-4 text-balance font-display text-[2.6rem] font-semibold leading-[0.98] sm:text-6xl lg:text-7xl">{event.title}</h1>
+            <dl className="mt-7 grid gap-4 sm:grid-cols-3">
+              {keyFacts.map(({ icon: Icon, label, value }) => (
+                <div key={label} className="flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/12 ring-1 ring-white/20"><Icon className="h-4 w-4" /></span>
+                  <div className="min-w-0"><dt className="text-xs font-medium uppercase tracking-wide text-white/60">{label}</dt><dd className="font-semibold leading-snug">{value}{label === "Where" && event.location && <a href={mapsLink(event.location, event.college_name)} target="_blank" rel="noopener noreferrer" className="ml-2 text-sm font-medium text-brand-soft underline underline-offset-2">Map</a>}</dd></div>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              {!event.cancelled && !hasEnded && <a href="#ticket" className="inline-flex items-center rounded-full bg-white px-7 py-3.5 font-semibold text-brand transition hover:bg-tint lg:hidden">{event.requires_registration ? "Register" : "Get details"}</a>}
+              <ShareButtons tone="indigo" title={event.title} calendar={{ title: event.title, date: event.date, time: event.time, location: event.location, description: event.description }} />
+            </div>
           </FadeUp>
-          <FadeUp delay={0.08}><h1 className="mt-7 font-display text-5xl font-semibold leading-[1.02] tracking-[-0.03em] sm:text-7xl">{event.title}</h1></FadeUp>
-          {event.fest_slug && <FadeUp delay={0.14}><p className="mt-5 text-lg text-mute">Part of <Link href={`/fests/${event.fest_slug}`} className="font-semibold text-chip-ink hover:underline">{event.fest_name}</Link>{event.college_name ? ` · ${event.college_name}` : ""}</p></FadeUp>}
-          <FadeUp delay={0.2} className="mt-8 flex justify-center"><ShareButtons title={event.title} calendar={{ title: event.title, date: event.date, time: event.time, location: event.location, description: event.description }} /></FadeUp>
         </div>
       </section>
 
-      <div className="mx-auto max-w-[1760px] space-y-5 px-4 sm:px-6">
-        <div className="grid gap-5 lg:grid-cols-[1fr_420px]">
-          <div className="space-y-5">
-            <Reveal><div className="card overflow-hidden p-3 sm:p-4"><div className="aspect-[16/10] overflow-hidden rounded-[1.25rem]"><PosterArt id={event.id} title={event.title} image={event.image_url} kicker={event.fest_name ?? event.category} /></div></div></Reveal>
-            <Reveal>
-              <div className="card p-6 sm:p-10">
-                <h2 className="font-display text-3xl font-semibold tracking-tight">About this event</h2>
-                {event.description ? <p className="mt-4 max-w-2xl whitespace-pre-line text-lg leading-relaxed text-mute">{event.description}</p> : <p className="mt-4 text-mute">The organisers have not added a description yet.</p>}
-                {event.cancelled && <p role="status" className="mt-6 rounded-2xl bg-red-50 px-5 py-4 font-semibold text-red-700">This event has been cancelled.{event.cancel_reason ? ` ${event.cancel_reason}` : ""}</p>}
-                {event.extra_sections && event.extra_sections.length > 0 && (
-                  <div className="mt-8 grid gap-4 sm:grid-cols-2">
-                    {event.extra_sections.map((s) => <div key={s.title} className="rounded-2xl bg-wash p-5"><h3 className="font-display text-lg font-semibold">{s.title}</h3><p className="mt-2 whitespace-pre-line text-mute">{s.body}</p></div>)}
+    <div className="mx-auto max-w-[1240px] px-4 pt-10 sm:px-6 sm:pt-14">
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_400px]">
+        {/* The ticket: beside the details on desktop, first on phones */}
+        <aside id="ticket" className="scroll-mt-24 lg:sticky lg:top-24 lg:order-2 lg:self-start">
+          <FadeUp delay={0.1}>
+            <TicketShell head={<div><p className="text-sm font-semibold text-brand">Your ticket</p><p className="mt-1 line-clamp-2 font-display text-2xl font-semibold leading-tight">{event.title}</p><p className="mt-1 text-sm text-mute">{formatLongDay(event.date)}{event.time ? ` · ${formatTime(event.time)}` : ""}</p></div>}>
+              <RegisterPanel event={event} hasEnded={hasEnded} />
+            </TicketShell>
+          </FadeUp>
+        </aside>
+
+        <div className="min-w-0 space-y-10 lg:order-1">
+          <Reveal>
+            <section aria-labelledby="about-h">
+              <h2 id="about-h" className="font-display text-2xl font-semibold sm:text-3xl">About this event</h2>
+              {event.description ? <p className="mt-3 max-w-[68ch] whitespace-pre-line text-lg leading-relaxed text-ink/80">{event.description}</p> : <p className="mt-3 text-mute">The organisers have not added a description yet.</p>}
+              {event.cancelled && <p role="status" className="mt-6 rounded-2xl bg-red-50 px-5 py-4 font-semibold text-red-700">This event has been cancelled.{event.cancel_reason ? ` ${event.cancel_reason}` : ""}</p>}
+              {event.extra_sections && event.extra_sections.length > 0 && (
+                <div className="mt-8 grid gap-4 sm:grid-cols-2">
+                  {event.extra_sections.map((s) => <div key={s.title} className="rounded-[1.25rem] bg-white p-5 ring-1 ring-line"><h3 className="font-display text-lg font-semibold">{s.title}</h3><p className="mt-2 whitespace-pre-line text-mute">{s.body}</p></div>)}
+                </div>
+              )}
+            </section>
+          </Reveal>
+          <Reveal>
+            <section aria-labelledby="details-h">
+              <h2 id="details-h" className="font-display text-2xl font-semibold sm:text-3xl">Details</h2>
+              <dl className="mt-4 divide-y divide-line rounded-[1.25rem] bg-white ring-1 ring-line">
+                {facts.map(({ icon: Icon, label, value }) => (
+                  <div key={label} className="flex items-start gap-3 px-5 py-4">
+                    <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                    <div className="grid min-w-0 flex-1 gap-0.5 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4"><dt className="text-sm text-mute">{label}</dt><dd className="font-medium leading-snug">{value}</dd></div>
                   </div>
-                )}
-                <dl className="mt-8 grid gap-3 sm:grid-cols-2">
-                  {facts.map(({ icon: Icon, label, value }) => (
-                    <div key={label} className="flex items-start gap-3 rounded-2xl bg-wash p-4">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-chip text-chip-ink"><Icon className="h-4 w-4" /></span>
-                      <div className="min-w-0"><dt className="text-xs font-medium text-mute">{label}</dt><dd className="font-semibold leading-snug">{value}{label === "Venue" && event.location && <a href={mapsLink(event.location, event.college_name)} target="_blank" rel="noopener noreferrer" className="ml-2 text-sm font-medium text-chip-ink underline underline-offset-2">Map</a>}</dd></div>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            </Reveal>
-          </div>
-
-          <aside className="lg:sticky lg:top-24 lg:self-start">
-            <Reveal>
-              <TicketShell head={<div><p className="text-sm font-semibold text-chip-ink">Your ticket</p><p className="mt-1 line-clamp-2 font-display text-2xl font-semibold leading-tight tracking-tight">{event.title}</p><p className="mt-1 text-sm text-chip-ink/80">{formatLongDay(event.date)}{event.time ? ` · ${formatTime(event.time)}` : ""}</p></div>}>
-                <RegisterPanel event={event} hasEnded={hasEnded} />
-              </TicketShell>
-            </Reveal>
-          </aside>
+                ))}
+              </dl>
+            </section>
+          </Reveal>
         </div>
-
-        {more.length > 0 && <Reveal><Programme events={more} title={`More from ${event.fest_name}`} /></Reveal>}
       </div>
+
+      {more.length > 0 && <Reveal><div className="mt-16"><Programme events={more} title={`More from ${event.fest_name}`} /></div></Reveal>}
+    </div>
     </>
   );
 }

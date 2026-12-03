@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Outfit } from "next/font/google";
+import { Funnel_Display, Inter } from "next/font/google";
 import { AuthProvider } from "@/lib/auth";
 import { SITE_URL } from "@/lib/api";
 import { MotionProvider } from "@/components/motion";
@@ -8,7 +8,7 @@ import { DevRoleSwitcher } from "@/components/shell/DevRoleSwitcher";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit", display: "swap", weight: ["500", "600", "700"] });
+const funnel = Funnel_Display({ subsets: ["latin"], variable: "--font-funnel", display: "swap", weight: ["500", "600", "700"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -19,11 +19,11 @@ export const metadata: Metadata = {
   openGraph: { siteName: "HiveOut", type: "website", locale: "en_IN" },
   twitter: { card: "summary_large_image" },
 };
-export const viewport: Viewport = { themeColor: "#eeeef5", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#26356f", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable}`}>
+    <html lang="en" className={`${inter.variable} ${funnel.variable}`}>
       <body className="min-h-screen">
         <MotionProvider>
           <AuthProvider>

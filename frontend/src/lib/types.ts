@@ -56,6 +56,8 @@ export interface Fest {
   tagline: string | null;
   banner_url: string | null;
   logo_url: string | null;
+  /** A promo or aftermovie: an MP4/WebM file or a YouTube link */
+  promo_video_url?: string | null;
   college_id: number | null;
   status: "draft" | "live";
   event_count: number;

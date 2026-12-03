@@ -34,10 +34,10 @@ function FestPassCard({ pass, regs }: { pass: FestPass; regs: Registration[] }) 
       head={<div className="flex items-start justify-between gap-3"><div><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-chip-ink">Fest pass</p><Link href={`/fests/${pass.fest_slug}`} className="font-display text-2xl font-bold leading-tight tracking-tight hover:underline">{pass.fest_name ?? "Fest"}</Link></div><Pill tone={blocked ? "red" : pass.checked_in ? "neutral" : "green"}>{blocked ? "Blocked" : pass.checked_in ? "Used" : "Valid"}</Pill></div>}
     >
       <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-        <motion.div whileHover={{ scale: 1.04 }} className="shrink-0 rounded-2xl bg-white p-3 ring-1 ring-black/10"><QRCodeSVG value={pass.qr_code} size={156} aria-label="Pass QR code" /></motion.div>
+        <motion.div whileHover={{ scale: 1.04 }} className="shrink-0 rounded-2xl bg-white p-3 ring-1 ring-ink/10"><QRCodeSVG value={pass.qr_code} size={156} aria-label="Pass QR code" /></motion.div>
         <div className="w-full min-w-0">
           <p className="mb-1 text-sm font-bold">Your registrations</p>
-          {regs.length === 0 ? <p className="text-sm text-mute">None yet. Open the fest to register for events.</p> : <ul className="divide-y divide-black/5">{regs.map((r) => <RegistrationRow key={r.id} reg={r} />)}</ul>}
+          {regs.length === 0 ? <p className="text-sm text-mute">None yet. Open the fest to register for events.</p> : <ul className="divide-y divide-ink/5">{regs.map((r) => <RegistrationRow key={r.id} reg={r} />)}</ul>}
         </div>
       </div>
     </TicketShell>
@@ -60,7 +60,7 @@ function MyPayments({ items }: { items: PaymentRow[] }) {
   return (
     <section className="mt-12" aria-label="My payments">
       <h2 className="font-display text-3xl font-bold tracking-tight">My payments</h2>
-      <ul className="mt-4 divide-y divide-black/5 rounded-3xl bg-wash px-5">{items.map((p) => (
+      <ul className="mt-4 divide-y divide-ink/5 rounded-3xl bg-wash px-5">{items.map((p) => (
         <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
           <div className="min-w-0"><p className="truncate font-semibold">{p.event_title ?? p.description ?? "Payment"}</p><p className="text-sm text-mute">{p.paid_at ? formatDay(p.paid_at.slice(0, 10)) : ""}{p.method ? ` · ${p.method.toUpperCase()}` : ""}</p>
             {p.refunds.filter((r) => r.status !== "failed").map((r) => <p key={r.id} className="text-sm text-emerald-700">Refund of {inr(r.amount)} {r.status === "done" ? "sent" : "on its way"}</p>)}</div>

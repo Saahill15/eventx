@@ -66,13 +66,13 @@ export function FestOverviewTab({ fest, role, reload, goTo }: { fest: FestManage
         <section className="card space-y-4 border-l-4 border-amber-400 p-6" aria-label="Feedback from HiveOut">
           <div>
             <h2 className="font-display text-lg font-semibold tracking-tight">{status === "rejected" ? "HiveOut did not approve this fest" : "HiveOut asked for a few changes"}</h2>
-            {fest.review_note && <p className="mt-1 text-sm text-neutral-700">{fest.review_note}</p>}
+            {fest.review_note && <p className="mt-1 text-sm text-ink/80">{fest.review_note}</p>}
           </div>
           {fest.review_fields.length > 0 && (
-            <ul className="divide-y divide-black/10">
+            <ul className="divide-y divide-ink/10">
               {fest.review_fields.map((f) => (
                 <li key={f.key} className="flex flex-wrap items-start justify-between gap-3 py-3">
-                  <div className="min-w-0"><p className="text-sm font-semibold">{reviewFieldLabel(f.key)}</p><p className="text-sm text-neutral-700">{f.note}</p></div>
+                  <div className="min-w-0"><p className="text-sm font-semibold">{reviewFieldLabel(f.key)}</p><p className="text-sm text-ink/80">{f.note}</p></div>
                   {canSubmit && <Button size="sm" variant="outline" onClick={() => goTo(REVIEW_FIELDS.find((x) => x.key === f.key)?.tab ?? "details")}>Fix this</Button>}
                 </li>
               ))}
@@ -117,7 +117,7 @@ export function FestOverviewTab({ fest, role, reload, goTo }: { fest: FestManage
             </div>
           )}
 
-          <ol className="divide-y divide-black/10">
+          <ol className="divide-y divide-ink/10">
             {items.map((it) => {
               const isNext = next?.key === it.key;
               return (

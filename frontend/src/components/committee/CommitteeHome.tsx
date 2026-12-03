@@ -133,11 +133,11 @@ export function CommitteeHome() {
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <Pill tone={f.status === "live" ? "green" : "neutral"}>{f.status === "live" ? "Live" : "Not live"}</Pill>
                 <ReviewPill status={f.review_status} />
-                <span className="text-xs font-medium text-neutral-500">{ROLE_LABEL[f.my_role] ?? f.my_role}</span>
+                <span className="text-xs font-medium text-mute">{ROLE_LABEL[f.my_role] ?? f.my_role}</span>
               </div>
               <h2 className="font-display text-2xl font-extrabold tracking-tight">{f.name}</h2>
-              {f.tagline && <p className="mt-1 line-clamp-1 text-neutral-500">{f.tagline}</p>}
-              <p className="mt-4 text-sm text-neutral-500">{f.event_count} live event{f.event_count === 1 ? "" : "s"}</p>
+              {f.tagline && <p className="mt-1 line-clamp-1 text-mute">{f.tagline}</p>}
+              <p className="mt-4 text-sm text-mute">{f.event_count} live event{f.event_count === 1 ? "" : "s"}</p>
             </Link>
           ))}
         </div>

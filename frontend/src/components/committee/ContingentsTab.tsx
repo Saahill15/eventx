@@ -104,7 +104,7 @@ function Row({ slug, c, settings, onChanged }: { slug: string; c: Contingent; se
       </div>
 
       {open && (
-        <div className="mt-5 space-y-5 border-t border-black/5 pt-5">
+        <div className="mt-5 space-y-5 border-t border-ink/5 pt-5">
           <ErrorNote>{error}</ErrorNote>
           {!d ? <Skeleton className="h-24" /> : (
             <>
@@ -117,7 +117,7 @@ function Row({ slug, c, settings, onChanged }: { slug: string; c: Contingent; se
               <div>
                 <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-mute">Roster ({d.member_count})</p>
                 {d.members.length === 0 ? <p className="text-sm text-mute">Nobody added yet.</p> : (
-                  <ul className="divide-y divide-black/5 rounded-2xl bg-wash px-4 text-sm">{d.members.map((m) => <li key={m.id} className="flex flex-wrap justify-between gap-2 py-2"><span className="font-medium">{m.name}</span><span className="flex items-center gap-3 text-mute">{[m.email, m.phone, m.year ? `year ${m.year}` : null].filter(Boolean).join(" · ")}{m.pass_code && <PassLink slug={slug} code={m.pass_code} />}</span></li>)}</ul>
+                  <ul className="divide-y divide-ink/5 rounded-2xl bg-wash px-4 text-sm">{d.members.map((m) => <li key={m.id} className="flex flex-wrap justify-between gap-2 py-2"><span className="font-medium">{m.name}</span><span className="flex items-center gap-3 text-mute">{[m.email, m.phone, m.year ? `year ${m.year}` : null].filter(Boolean).join(" · ")}{m.pass_code && <PassLink slug={slug} code={m.pass_code} />}</span></li>)}</ul>
                 )}
               </div>
 
@@ -130,7 +130,7 @@ function Row({ slug, c, settings, onChanged }: { slug: string; c: Contingent; se
               )}
 
               {d.status !== "withdrawn" && (
-                <div className="space-y-3 border-t border-black/5 pt-4">
+                <div className="space-y-3 border-t border-ink/5 pt-4">
                   <Field label="Note for the leader" hint={d.status === "rejected" ? undefined : "Needed when you do not approve. Optional when you do."}><textarea className="field min-h-16" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
                   <div className="flex flex-wrap items-center gap-2">
                     {d.status !== "approved" && <Button size="sm" disabled={busy} onClick={() => post("approve", { note: note || null })}>Approve</Button>}

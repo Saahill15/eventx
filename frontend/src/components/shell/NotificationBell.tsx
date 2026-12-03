@@ -42,10 +42,10 @@ export function NotificationBell() {
         onClick={() => setOpen(true)}
         aria-label={label}
         aria-haspopup="dialog"
-        className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-white shadow-[var(--shadow-card)] transition hover:bg-wash active:scale-95"
+        className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink ring-1 ring-line transition hover:bg-tint hover:text-brand hover:ring-transparent active:scale-95"
       >
         <Bell className="h-[18px] w-[18px]" />
-        {unread > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">{unread > 9 ? "9+" : unread}</span>}
+        {unread > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white ring-2 ring-white">{unread > 9 ? "9+" : unread}</span>}
       </button>
       {open && <NotificationDialog onClose={() => { setOpen(false); refreshCount(); }} />}
     </>
@@ -91,9 +91,9 @@ function NotificationDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-end bg-ink/20 p-4 pt-20 sm:pt-24" onClick={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-start justify-end bg-ink/20 p-4 pt-20" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Notifications" onClick={(e) => e.stopPropagation()} className="card flex max-h-[75vh] w-full max-w-md flex-col overflow-hidden p-0 shadow-[var(--shadow-pop)]">
-        <div className="flex items-center justify-between border-b border-black/5 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-ink/5 px-5 py-4">
           <p className="font-display text-lg font-extrabold tracking-tight">Notifications</p>
           <button type="button" onClick={onClose} aria-label="Close notifications" className="flex h-9 w-9 items-center justify-center rounded-xl text-mute transition hover:bg-wash"><X className="h-4 w-4" /></button>
         </div>

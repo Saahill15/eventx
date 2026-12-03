@@ -46,7 +46,7 @@ function TeamsList({ eventId, reload }: { eventId: number; reload: () => void })
                   {t.status === "pending" && (<><Button size="sm" onClick={() => decide(t.id, true)}>Approve team</Button><Button size="sm" variant="outline" onClick={() => decide(t.id, false)}>Reject team</Button></>)}
                 </div>
               </div>
-              <ul className="mt-3 divide-y divide-black/5 rounded-2xl bg-wash px-4 text-sm">
+              <ul className="mt-3 divide-y divide-ink/5 rounded-2xl bg-wash px-4 text-sm">
                 {t.members.map((m) => <li key={m.registration_id} className="flex flex-wrap justify-between gap-2 py-2"><span className="font-medium">{m.name}{m.is_leader && <span className="ml-2 text-xs font-semibold text-tint-ink">Leader</span>}</span><span className="text-mute">{m.email}{m.attended ? " · attended" : ""}</span></li>)}
               </ul>
             </div>

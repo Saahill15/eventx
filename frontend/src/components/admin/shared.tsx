@@ -36,7 +36,7 @@ export function Stat({ label, value, hint, tone = "plain", onClick }: { label: s
     </>
   );
   return onClick
-    ? <button onClick={onClick} className="card p-5 text-left transition hover:bg-black/[0.015]">{body}</button>
+    ? <button onClick={onClick} className="card p-5 text-left transition hover:bg-ink/[0.015]">{body}</button>
     : <div className="card p-5">{body}</div>;
 }
 
@@ -53,7 +53,7 @@ export function StatStrip({ items }: { items: { label: string; value: number | s
           </>
         );
         const cell = `border-[var(--ws-border)] p-5 ${n % 2 === 1 ? "border-l" : ""} ${n >= 2 ? "border-t lg:border-t-0" : ""} ${n > 0 ? "lg:border-l" : ""}`;
-        return s.href ? <Link key={s.label} href={s.href} className={`${cell} block transition hover:bg-black/[0.015]`}>{body}</Link> : <div key={s.label} className={cell}>{body}</div>;
+        return s.href ? <Link key={s.label} href={s.href} className={`${cell} block transition hover:bg-ink/[0.015]`}>{body}</Link> : <div key={s.label} className={cell}>{body}</div>;
       })}
     </div>
   );

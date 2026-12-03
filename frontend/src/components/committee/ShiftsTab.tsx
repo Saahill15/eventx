@@ -55,10 +55,10 @@ function DutyForm({ slug, shift, org, events, festDays, onDone }: { slug: string
       {!shift && (
         <>
           <fieldset><legend className="mb-1 text-sm font-semibold">Put people on it now <span className="font-normal text-mute">(optional)</span></legend>
-            <div className="grid gap-1.5 sm:grid-cols-3">{org.members.map((m) => <label key={m.id} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-black/10"><input type="checkbox" checked={people.includes(m.id)} onChange={() => setPeople(toggle(people, m.id))} /><span className="truncate">{m.user_name}</span></label>)}</div></fieldset>
+            <div className="grid gap-1.5 sm:grid-cols-3">{org.members.map((m) => <label key={m.id} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-ink/10"><input type="checkbox" checked={people.includes(m.id)} onChange={() => setPeople(toggle(people, m.id))} /><span className="truncate">{m.user_name}</span></label>)}</div></fieldset>
           {otherDays.length > 0 && (
             <fieldset><legend className="mb-1 text-sm font-semibold">Same hours on other days <span className="font-normal text-mute">(optional)</span></legend>
-              <div className="flex flex-wrap gap-2">{otherDays.map((d) => <label key={d} className={`cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${repeat.includes(d) ? "bg-ink text-white ring-ink" : "bg-white ring-black/10"}`}><input type="checkbox" className="sr-only" checked={repeat.includes(d)} onChange={() => setRepeat(toggle(repeat, d))} />{formatLongDay(`${d}T00:00:00`).replace(/,? \d{4}$/, "")}</label>)}</div></fieldset>
+              <div className="flex flex-wrap gap-2">{otherDays.map((d) => <label key={d} className={`cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${repeat.includes(d) ? "bg-ink text-white ring-ink" : "bg-white ring-ink/10"}`}><input type="checkbox" className="sr-only" checked={repeat.includes(d)} onChange={() => setRepeat(toggle(repeat, d))} />{formatLongDay(`${d}T00:00:00`).replace(/,? \d{4}$/, "")}</label>)}</div></fieldset>
           )}
         </>
       )}

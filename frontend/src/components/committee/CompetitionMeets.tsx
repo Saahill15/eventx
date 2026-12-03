@@ -48,7 +48,7 @@ function ResultForm({ slug, meet, task, people, onDone }: { slug: string; meet: 
         <p className="mb-1.5 text-[13px] font-semibold">Points for each contingent <span className="font-normal text-mute">(leave empty for none, minus to take off)</span></p>
         <ul className="grid gap-2 sm:grid-cols-2">
           {people.map((c) => (
-            <li key={c.id} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-black/10">
+            <li key={c.id} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-ink/10">
               <span className="min-w-0 flex-1 truncate text-sm">{labelOf(c)}</span>
               <input aria-label={`Points for ${labelOf(c)}`} className="field !h-9 !w-24" type="number" value={pts[c.id] ?? ""} onChange={(e) => setPts({ ...pts, [c.id]: e.target.value })} />
             </li>

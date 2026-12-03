@@ -86,7 +86,7 @@ function PromoForm({ slug, promo, events, onDone }: { slug: string; promo?: Prom
       </div>
       <fieldset>
         <legend className="mb-1 text-sm font-semibold">Which events? <span className="font-normal text-mute">(none ticked means every event)</span></legend>
-        <div className="grid gap-1.5 sm:grid-cols-2">{events.filter((e) => e.requires_registration).map((e) => <label key={e.id} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-black/10"><input type="checkbox" checked={!!only?.includes(e.id)} onChange={() => toggle(e.id)} /><span className="truncate">{e.title}</span></label>)}</div>
+        <div className="grid gap-1.5 sm:grid-cols-2">{events.filter((e) => e.requires_registration).map((e) => <label key={e.id} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-ink/10"><input type="checkbox" checked={!!only?.includes(e.id)} onChange={() => toggle(e.id)} /><span className="truncate">{e.title}</span></label>)}</div>
       </fieldset>
       <div className="flex gap-2"><Button size="sm" type="submit" disabled={busy || !f.value || (!promo && f.code.trim().length < 3)}>{promo ? "Save" : "Create the code"}</Button><Button size="sm" type="button" variant="ghost" onClick={onDone}>Cancel</Button></div>
     </form>
@@ -217,7 +217,7 @@ export function CertificatesAdmin({ slug }: { slug: string }) {
           <Button size="sm" disabled={busy || !pick.event || !ready} onClick={() => bulk("issue-attended")}>To everyone who attended</Button>
           <Button size="sm" variant="outline" disabled={busy || !pick.event || !ready} onClick={() => bulk("issue-entries")}>To visiting colleges&apos; entries</Button>
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); run(() => api(`/api/fests/${slug}/certificates`, { method: "POST", body: { template_id: Number(pick.template), event_id: pick.event ? Number(pick.event) : null, recipient_name: one.name, email: one.email || null, college_name: one.college || null, award_text: one.award || null } })).then((ok) => { if (ok) { setMessage(`Issued to ${one.name}.`); setOne({ name: "", email: "", college: "", award: "" }); } }); }} className="space-y-3 border-t border-black/5 pt-4">
+        <form onSubmit={(e) => { e.preventDefault(); run(() => api(`/api/fests/${slug}/certificates`, { method: "POST", body: { template_id: Number(pick.template), event_id: pick.event ? Number(pick.event) : null, recipient_name: one.name, email: one.email || null, college_name: one.college || null, award_text: one.award || null } })).then((ok) => { if (ok) { setMessage(`Issued to ${one.name}.`); setOne({ name: "", email: "", college: "", award: "" }); } }); }} className="space-y-3 border-t border-ink/5 pt-4">
           <p className="text-sm font-semibold">Or to one person <span className="font-normal text-mute">(for example the winner)</span></p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Their name"><input className="field" required maxLength={120} value={one.name} onChange={(e) => setOne({ ...one, name: e.target.value })} /></Field>

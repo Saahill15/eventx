@@ -46,12 +46,12 @@ export function ImageUpload({ value, onChange, label, kind, maxWidthClass = "max
   return (
     <div>
       <span className="mb-1.5 block text-sm font-semibold">{title}</span>
-      <div style={{ aspectRatio: String(spec.ratio) }} className={`relative w-full ${maxWidthClass} overflow-hidden rounded-2xl bg-wash ring-1 ring-black/5`}>
+      <div style={{ aspectRatio: String(spec.ratio) }} className={`relative w-full ${maxWidthClass} overflow-hidden rounded-2xl bg-wash ring-1 ring-ink/5`}>
         {src ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt="" className="h-full w-full object-cover" />
-            <button type="button" onClick={() => onChange(null)} aria-label={`Remove ${title.toLowerCase()}`} className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"><X className="h-4 w-4" /></button>
+            <button type="button" onClick={() => onChange(null)} aria-label={`Remove ${title.toLowerCase()}`} className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-ink/60 text-white hover:bg-ink/80"><X className="h-4 w-4" /></button>
           </>
         ) : (
           <button type="button" onClick={() => input.current?.click()} className="flex h-full w-full flex-col items-center justify-center gap-1.5 px-3 text-center text-sm font-medium text-mute hover:text-ink">

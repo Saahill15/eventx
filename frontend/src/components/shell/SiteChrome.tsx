@@ -14,7 +14,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   return (
     <>
       <TopBar />
-      <main className="pt-24">{children}</main>
+      <main className="pt-16">{children}</main>
       <Footer />
     </>
   );

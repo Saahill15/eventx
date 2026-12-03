@@ -39,7 +39,7 @@ function NeedsYou({ items }: { items: DashAttention[] }) {
       <ul>
         {items.map((a, i) => (
           <li key={`${a.kind}-${a.fest_slug}-${i}`} className="border-b border-[var(--ws-border)] last:border-b-0">
-            <Link href={go(a.fest_slug, a.tab)} className="flex items-start gap-3 px-5 py-3.5 transition hover:bg-black/[0.02]">
+            <Link href={go(a.fest_slug, a.tab)} className="flex items-start gap-3 px-5 py-3.5 transition hover:bg-ink/[0.02]">
               <span aria-hidden className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${DOT[a.tone]}`} />
               <span className="min-w-0 flex-1">
                 <span className="block text-[14px] font-semibold">{a.title}</span>
@@ -79,7 +79,7 @@ function FestCard({ f }: { f: DashFest }) {
   return (
     <article className="card flex flex-col overflow-hidden">
       <Link href={`/dashboard/fests/${f.slug}`} className="block" aria-label={`Open ${f.name}`}>
-        <div className="relative h-24 bg-gradient-to-br from-teal-50 to-emerald-100">
+        <div className="relative h-24 bg-tint">
           <Banner src={banner} />
           <div className="absolute left-3 top-3 flex gap-1.5">{live ? <Pill tone="green">Live</Pill> : <ReviewPill status={f.review_status} />}</div>
         </div>
@@ -94,7 +94,7 @@ function FestCard({ f }: { f: DashFest }) {
         {f.setup ? (
           <div>
             <div className="mb-1.5 flex items-center justify-between text-[13px]"><span className="font-medium">Setup</span><span className="text-mute">{f.setup.done} of {f.setup.total} done</span></div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-black/[0.07]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Setup progress"><div className="h-full rounded-full bg-[var(--ws-accent)] transition-all" style={{ width: `${pct}%` }} /></div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-ink/[0.07]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Setup progress"><div className="h-full rounded-full bg-[var(--ws-accent)] transition-all" style={{ width: `${pct}%` }} /></div>
             {f.setup.next_label && f.setup.next_tab && <Link href={go(f.slug, f.setup.next_tab)} className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-semibold hover:underline">Next: {f.setup.next_label} <ArrowRight className="h-3.5 w-3.5" /></Link>}
           </div>
         ) : staff ? (
@@ -139,7 +139,7 @@ function ComingUp({ items }: { items: DashUpcoming[] }) {
               <ul className="space-y-2">
                 {g.rows.map((u, i) => (
                   <li key={`${u.kind}-${u.title}-${i}`}>
-                    <Link href={go(u.fest_slug, u.tab)} className="flex items-start gap-3 rounded-md hover:bg-black/[0.02]">
+                    <Link href={go(u.fest_slug, u.tab)} className="flex items-start gap-3 rounded-md hover:bg-ink/[0.02]">
                       <span className="w-[4.5rem] shrink-0 pt-0.5 text-[13px] tabular-nums text-mute">{u.time ? formatTime(u.time) : "All day"}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[14px] font-medium">{u.title}</span>
@@ -165,7 +165,7 @@ function MyTasks({ items }: { items: DashTask[] }) {
         <ul>
           {items.map((t) => (
             <li key={t.id} className="border-b border-[var(--ws-border)] last:border-b-0">
-              <Link href={go(t.fest_slug, "tasks")} className="flex items-start justify-between gap-3 px-5 py-3 hover:bg-black/[0.02]">
+              <Link href={go(t.fest_slug, "tasks")} className="flex items-start justify-between gap-3 px-5 py-3 hover:bg-ink/[0.02]">
                 <span className="min-w-0"><span className="block truncate text-[14px] font-medium">{t.title}</span><span className="block truncate text-[13px] text-mute">{t.fest_name}</span></span>
                 <span className={`shrink-0 text-[13px] ${t.overdue ? "font-semibold text-red-600" : "text-mute"}`}>{t.due_date ? `${t.overdue ? "Overdue · " : "Due "}${formatDay(t.due_date)}` : "No date"}</span>
               </Link>

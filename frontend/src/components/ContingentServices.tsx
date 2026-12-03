@@ -27,7 +27,7 @@ function Picker({ members, picked, setPicked, limit, taken }: { members: Conting
       {members.map((m) => {
         const on = picked.includes(m.id);
         const used = taken.includes(m.id) && !on;
-        return <label key={m.id} className={`flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ${on ? "ring-2 ring-ink" : "ring-black/10"} ${used ? "opacity-50" : ""}`}><input type={limit === 1 ? "radio" : "checkbox"} name={`pick-${limit}`} checked={on} disabled={used} onChange={() => toggle(m.id)} /><span className="min-w-0 truncate">{m.name}{used && <span className="text-mute"> · already in this event</span>}</span></label>;
+        return <label key={m.id} className={`flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ${on ? "ring-2 ring-ink" : "ring-ink/10"} ${used ? "opacity-50" : ""}`}><input type={limit === 1 ? "radio" : "checkbox"} name={`pick-${limit}`} checked={on} disabled={used} onChange={() => toggle(m.id)} /><span className="min-w-0 truncate">{m.name}{used && <span className="text-mute"> · already in this event</span>}</span></label>;
       })}
     </div>
   );
@@ -70,7 +70,7 @@ export function EntriesPortal({ slug, members }: { slug: string; members: Contin
         {d.events.map((ev) => {
           const mine = active.filter((x) => x.event_id === ev.event_id);
           return (
-            <li key={ev.event_id} className="rounded-2xl border border-black/10 p-4">
+            <li key={ev.event_id} className="rounded-2xl border border-ink/10 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0"><p className="font-semibold">{ev.title}</p><p className="text-[13px] text-mute">{formatDay(ev.date.slice(0, 10))}{ev.time ? ` · ${formatTime(ev.time)}` : ""}{ev.location ? ` · ${ev.location}` : ""}</p><p className="text-[13px] text-mute">{rule(ev)}</p></div>
                 {ev.open && members.length > 0 ? <Button size="sm" variant="outline" onClick={() => setForm(form?.event === ev.event_id && !form.entry ? null : { event: ev.event_id })}>Enter a {ev.is_team_event ? "team" : "person"}</Button> : <span className="text-[13px] text-mute">{ev.closed_reason}</span>}
@@ -172,7 +172,7 @@ export function FeesPortal({ slug }: { slug: string }) {
     <section className="card space-y-4 p-6 sm:p-8" aria-label="Fees">
       <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-display text-xl font-bold tracking-tight">Your fees</h3><Pill tone={s.tone}>{s.text}</Pill></div>
       <table className="w-full text-sm"><tbody>
-        {st.lines.map((l, i) => <tr key={i} className="border-b border-black/5"><td className="py-2">{l.label}{l.quantity > 1 && <span className="text-mute"> · {l.quantity} × {inr(l.unit)}</span>}</td><td className={`py-2 text-right ${l.amount < 0 ? "text-emerald-700" : ""}`}>{inr(l.amount)}</td></tr>)}
+        {st.lines.map((l, i) => <tr key={i} className="border-b border-ink/5"><td className="py-2">{l.label}{l.quantity > 1 && <span className="text-mute"> · {l.quantity} × {inr(l.unit)}</span>}</td><td className={`py-2 text-right ${l.amount < 0 ? "text-emerald-700" : ""}`}>{inr(l.amount)}</td></tr>)}
         <tr className="font-semibold"><td className="pt-3">Total</td><td className="pt-3 text-right">{inr(st.total)}</td></tr>
         {st.payments.map((p) => <tr key={p.id} className="text-emerald-700"><td className="pt-1">Received {formatDay(p.received_on)}{p.method ? ` · ${p.method}` : ""}</td><td className="pt-1 text-right">−{inr(p.amount)}</td></tr>)}
         <tr className="font-semibold"><td className="pt-3">{st.balance > 0 ? "Still to pay" : st.balance < 0 ? "Paid extra" : "Balance"}</td><td className={`pt-3 text-right ${st.balance > 0 ? "text-red-600" : ""}`}>{inr(Math.abs(st.balance))}</td></tr>

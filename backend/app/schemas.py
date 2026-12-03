@@ -613,6 +613,7 @@ class FestOut(BaseModel):
     description: Optional[str] = None
     banner_url: Optional[str]
     logo_url: Optional[str]
+    promo_video_url: Optional[str] = None
     college_id: Optional[int]
     status: str
     start_date: Optional[date] = None
@@ -1101,6 +1102,7 @@ class FestUpdate(BaseModel):
     description: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=5000)]] = None
     banner_url: Optional[str] = None
     logo_url: Optional[str] = None
+    promo_video_url: Optional[str] = None
     college_id: Optional[int] = None
     start_date: Optional[date] = None
     end_date: Optional[date] = None
@@ -1118,7 +1120,7 @@ class FestUpdate(BaseModel):
     faculty_email: Optional[EmailStr] = None
 
     _check_sections = field_validator("extra_sections")(check_sections)
-    _clean_links = field_validator("banner_url", "logo_url", "map_url", "instagram_url", "website_url")(clean_url)
+    _clean_links = field_validator("banner_url", "logo_url", "promo_video_url", "map_url", "instagram_url", "website_url")(clean_url)
 
     @model_validator(mode="after")
     def dates_in_order(self):

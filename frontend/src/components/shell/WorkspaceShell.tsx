@@ -25,8 +25,8 @@ export function WorkspaceShell({ brand, role, groups, crumbs, signOutTo, menuLin
           <div className="flex min-w-0 items-center gap-2">
             {crumbs.map((c, n) => (
               <span key={n} className={`flex min-w-0 items-center gap-2 ${n < crumbs.length - 1 ? "hidden sm:flex" : ""}`}>
-                {n > 0 && <span className="hidden text-neutral-300 sm:inline">/</span>}
-                {c.href && n < crumbs.length - 1 ? <Link href={c.href} className="text-neutral-500 hover:text-ink">{c.label}</Link> : <span className={`truncate ${n === crumbs.length - 1 ? "font-medium" : "text-neutral-500"}`}>{c.label}</span>}
+                {n > 0 && <span className="hidden text-mute/50 sm:inline">/</span>}
+                {c.href && n < crumbs.length - 1 ? <Link href={c.href} className="text-mute hover:text-ink">{c.label}</Link> : <span className={`truncate ${n === crumbs.length - 1 ? "font-medium" : "text-mute"}`}>{c.label}</span>}
               </span>
             ))}
           </div>

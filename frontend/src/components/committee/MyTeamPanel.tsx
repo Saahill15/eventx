@@ -66,7 +66,7 @@ export function MyTeamPanel({ slug }: { slug: string }) {
           ))}
         </ul>
         {free.length > 0 && (
-          <form onSubmit={async (e) => { e.preventDefault(); const m = org.members.find((x) => x.id === Number(adding)); if (m && await place(m, team.id)) setAdding(""); }} className="flex flex-wrap items-end gap-3 border-t border-black/5 pt-4">
+          <form onSubmit={async (e) => { e.preventDefault(); const m = org.members.find((x) => x.id === Number(adding)); if (m && await place(m, team.id)) setAdding(""); }} className="flex flex-wrap items-end gap-3 border-t border-ink/5 pt-4">
             <div className="min-w-[14rem] flex-1"><Field label="Bring someone into the team" hint="From people on the committee who are not in a team yet"><select className="field" value={adding} onChange={(e) => setAdding(e.target.value)}><option value="">Choose a person</option>{free.map((m) => <option key={m.id} value={m.id}>{m.user_name}</option>)}</select></Field></div>
             <Button type="submit" disabled={busy || !adding}>Add to team</Button>
           </form>

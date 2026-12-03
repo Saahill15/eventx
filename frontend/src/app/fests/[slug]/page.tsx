@@ -4,14 +4,13 @@ import { notFound } from "next/navigation";
 import { Building2, CalendarDays, MapPin, Ticket } from "lucide-react";
 import { getColleges, getContingentInfo, getFestBySlug, getFestEvents, getFestSponsors, getLeaderboard } from "@/lib/api";
 import { mapsLink } from "@/lib/format";
-import { PosterArt } from "@/components/Poster";
+import { HeroMedia } from "@/components/home/Spotlight";
 import { EntryPassPanel } from "@/components/EntryPassPanel";
 import { FestProgramme } from "@/components/FestProgramme";
 import { Sponsors } from "@/components/Sponsors";
 import { Leaderboard } from "@/components/Leaderboard";
 import { ShareButtons } from "@/components/ShareButtons";
 import { FadeUp, Reveal } from "@/components/motion";
-import { InfoChip } from "@/components/ui/bits";
 
 type Props = { params: Promise<{ slug: string }> };
 export const revalidate = 30;
@@ -44,30 +43,31 @@ export default async function FestPage({ params }: Props) {
 
   return (
     <>
-      <section className="dots relative overflow-hidden px-4 pb-14 pt-10 text-center sm:pt-16">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-white/70 to-transparent" aria-hidden />
-        <div className="relative mx-auto max-w-4xl">
-          <FadeUp className="flex flex-wrap justify-center gap-2.5">
-            {dates && <InfoChip icon={<CalendarDays className="h-4 w-4" />}>{dates}</InfoChip>}
-            {comingSoon && <InfoChip icon={<CalendarDays className="h-4 w-4" />}>Dates coming soon</InfoChip>}
-            {college && <InfoChip icon={<Building2 className="h-4 w-4" />}>{college.name}</InfoChip>}
+      {/* The fest's own picture, or its promo video, fills the top of the page */}
+      <section className="relative flex h-[72svh] min-h-[500px] max-h-[760px] items-end overflow-hidden bg-ink text-white">
+        <HeroMedia image={fest.banner_url} video={fest.promo_video_url} />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/40 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink via-ink/25 to-transparent" />
+        <div className="relative mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 pb-10 sm:px-6 sm:pb-14 lg:flex-row lg:items-end lg:justify-between">
+          <FadeUp className="min-w-0 max-w-3xl">
+            <p className="text-sm font-semibold text-brand-soft">College fest{college ? ` · ${college.name}` : ""}</p>
+            <h1 className="mt-3 text-balance font-display text-[2.9rem] font-semibold leading-[0.95] sm:text-7xl lg:text-[5.5rem]">{fest.name}</h1>
+            {fest.tagline && <p className="mt-4 max-w-xl text-lg leading-relaxed text-white/80 sm:text-xl">{fest.tagline}</p>}
+            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[15px] font-medium text-white/90">
+              {dates && <li className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-brand-soft" />{dates}</li>}
+              {comingSoon && <li className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-brand-soft" />Dates coming soon</li>}
+              {college && <li className="flex items-center gap-2"><Building2 className="h-4 w-4 text-brand-soft" />{college.name}{college.area ? `, ${college.area}` : ""}</li>}
+              {(events ?? []).length > 0 && <li className="flex items-center gap-2"><Ticket className="h-4 w-4 text-brand-soft" />{(events ?? []).length} event{(events ?? []).length === 1 ? "" : "s"}</li>}
+            </ul>
           </FadeUp>
-          <FadeUp delay={0.08}><h1 className="mt-7 font-display text-5xl font-semibold leading-[1.02] tracking-[-0.03em] sm:text-7xl lg:text-8xl">{fest.name}</h1></FadeUp>
-          {fest.tagline && <FadeUp delay={0.14}><p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-mute">{fest.tagline}</p></FadeUp>}
-          <FadeUp delay={0.2} className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            {fest.status === "live" && <a href="#pass" className="inline-flex h-14 items-center gap-3 rounded-full bg-ink px-8 text-base font-semibold text-white transition hover:bg-neutral-700 active:scale-[0.97]">Get your pass <Ticket className="h-5 w-5 text-brand" /></a>}
-            <ShareButtons title={fest.name} />
+          <FadeUp delay={0.1} className="flex flex-wrap items-center gap-3">
+            {fest.status === "live" && <a href="#pass" className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 font-semibold text-brand shadow-[0_12px_40px_-12px_rgba(0,0,0,0.5)] transition hover:bg-tint active:scale-[0.97]">Get your pass <Ticket className="h-4 w-4" /></a>}
+            <ShareButtons tone="indigo" title={fest.name} />
           </FadeUp>
         </div>
       </section>
 
-      <div className="mx-auto max-w-[1760px] space-y-5 px-4 sm:px-6">
-        <Reveal>
-          <div className="card overflow-hidden p-3 sm:p-4">
-            <div className="aspect-[16/9] overflow-hidden rounded-[1.25rem] sm:aspect-[21/9]"><PosterArt id={fest.id} title={fest.name} image={fest.banner_url} kicker="College fest" /></div>
-          </div>
-        </Reveal>
-
+      <div className="mx-auto mt-10 max-w-[1240px] space-y-5 px-4 sm:px-6">
         {(fest.description || (fest.extra_sections && fest.extra_sections.length > 0)) && (
           <Reveal>
             <div className="card p-8 sm:p-10">
@@ -91,11 +91,10 @@ export default async function FestPage({ params }: Props) {
           <Reveal>
             <section className="card flex flex-wrap items-center justify-between gap-5 p-7 sm:p-9" aria-label="For other colleges">
               <div className="max-w-xl">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-chip-ink">For other colleges</p>
-                <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">Bring your college to {fest.name}</h2>
+                <h2 className="font-display text-2xl font-semibold tracking-tight">Bring your college to {fest.name}</h2>
                 <p className="mt-2 text-mute">{visiting.registration_open ? `Lead your college's ${visiting.term.toLowerCase()}: register it, add your people and get your code.` : `Registration for ${visiting.term.toLowerCase()}s is not open right now.`}</p>
               </div>
-              {visiting.registration_open && <Link href={`/fests/${fest.slug}/contingent`} className="inline-flex h-12 items-center rounded-full bg-ink px-6 text-sm font-semibold text-white hover:bg-neutral-700">Register your college</Link>}
+              {visiting.registration_open && <Link href={`/fests/${fest.slug}/contingent`} className="inline-flex h-11 items-center rounded-full bg-brand px-6 text-sm font-semibold text-white hover:bg-brand-lift">Register your college</Link>}
             </section>
           </Reveal>
         )}

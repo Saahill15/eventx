@@ -78,7 +78,7 @@ export function CollegesTab() {
                 </div>
                 <Pill tone={c.partner_status === "partner" ? "green" : "neutral"}>{c.partner_status === "partner" ? "Partner" : "Prospect"}</Pill>
               </div>
-              {(c.coordinator_name || c.coordinator_phone) && <p className="mt-3 text-sm text-neutral-700">{[c.coordinator_name, c.coordinator_phone, c.coordinator_email].filter(Boolean).join(" · ")}</p>}
+              {(c.coordinator_name || c.coordinator_phone) && <p className="mt-3 text-sm text-ink/80">{[c.coordinator_name, c.coordinator_phone, c.coordinator_email].filter(Boolean).join(" · ")}</p>}
               <div className="mt-4 flex gap-3 text-sm font-semibold">
                 <button onClick={() => { setEditing(c); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="hover:underline">Edit</button>
                 <button disabled={act.busy} onClick={() => window.confirm(`Delete ${c.name}? Its events stay but are unlinked from the college.`) && act.run(() => api(`/api/colleges/${c.id}`, { method: "DELETE" }))} className="text-red-600 hover:underline">Delete</button>

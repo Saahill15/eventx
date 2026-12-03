@@ -28,13 +28,13 @@ export function ImageCropper({ src, spec, size, busy, onCancel, onDone }: {
   }, [busy, onCancel]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Crop your ${spec.label.toLowerCase()}`} className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div role="dialog" aria-modal="true" aria-label={`Crop your ${spec.label.toLowerCase()}`} className="fixed inset-0 z-[120] flex items-center justify-center bg-ink/60 p-4 backdrop-blur-sm">
       <div className="card flex max-h-[95vh] w-full max-w-2xl flex-col gap-4 overflow-y-auto p-5 shadow-[var(--shadow-pop)] sm:p-6">
         <div>
           <h2 className="font-display text-xl font-bold tracking-tight">Crop your {spec.label.toLowerCase()}</h2>
           <p className="mt-1 text-sm text-mute">It shows at {specLine(spec)}, on {spec.where}. Drag the picture to move it and use the slider to zoom.</p>
         </div>
-        <div className="relative h-[min(52vh,26rem)] w-full overflow-hidden rounded-2xl bg-neutral-900">
+        <div className="relative h-[min(52vh,26rem)] w-full overflow-hidden rounded-2xl bg-brand">
           <Cropper image={src} crop={crop} zoom={zoom} aspect={spec.ratio} onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={onComplete} showGrid />
         </div>
         <label className="flex items-center gap-3 text-sm font-medium">
@@ -44,7 +44,7 @@ export function ImageCropper({ src, spec, size, busy, onCancel, onDone }: {
         {small && size && <p role="alert" className="rounded-2xl bg-tint px-4 py-3 text-sm text-tint-ink">This picture is {size.width} × {size.height} px, a bit small for a {spec.label.toLowerCase()}. It may look blurry on big screens. A picture at least {spec.minWidth} px wide works best.</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>Cancel</Button>
-          <button ref={confirm} type="button" disabled={busy} onClick={() => area.current && onDone(area.current)} className="inline-flex h-11 items-center justify-center rounded-full bg-ink px-6 text-[0.9375rem] font-semibold text-white transition hover:bg-neutral-700 disabled:opacity-50">{busy ? "Uploading…" : "Use this crop"}</button>
+          <button ref={confirm} type="button" disabled={busy} onClick={() => area.current && onDone(area.current)} className="inline-flex h-11 items-center justify-center rounded-full bg-brand px-6 text-[0.9375rem] font-semibold text-white transition hover:bg-brand-deep disabled:opacity-50">{busy ? "Uploading…" : "Use this crop"}</button>
         </div>
       </div>
     </div>

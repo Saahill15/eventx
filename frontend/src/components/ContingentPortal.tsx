@@ -115,7 +115,7 @@ function Dashboard({ slug, fest, s, c, reload, onRegisterAgain }: { slug: string
       {active && (
         <section className="card space-y-4 p-6 sm:p-8" aria-label="Helpers">
           <div><h3 className="font-display text-xl font-bold tracking-tight">{s.assistant_term}s <span className="font-normal text-mute">({c.assistants.length} of {s.max_assistants})</span></h3><p className="mt-1 text-sm text-mute">They can manage your list of people. They need a HiveOut account.</p></div>
-          {c.assistants.length > 0 && <ul className="divide-y divide-black/5">{c.assistants.map((a) => <li key={a.user_id} className="flex items-center justify-between gap-3 py-2 text-sm"><span><span className="font-medium">{a.user_name}</span> <span className="text-mute">{a.user_email}</span></span>{(isLeader || c.my_role === "staff") ? <button disabled={busy} onClick={() => act(() => api(`${base}/assistants/${a.user_id}`, { method: "DELETE" }))} className="font-semibold text-red-600 underline underline-offset-4">Remove</button> : null}</li>)}</ul>}
+          {c.assistants.length > 0 && <ul className="divide-y divide-ink/5">{c.assistants.map((a) => <li key={a.user_id} className="flex items-center justify-between gap-3 py-2 text-sm"><span><span className="font-medium">{a.user_name}</span> <span className="text-mute">{a.user_email}</span></span>{(isLeader || c.my_role === "staff") ? <button disabled={busy} onClick={() => act(() => api(`${base}/assistants/${a.user_id}`, { method: "DELETE" }))} className="font-semibold text-red-600 underline underline-offset-4">Remove</button> : null}</li>)}</ul>}
           {c.my_role === "assistant" && user && <p className="text-sm"><button disabled={busy} onClick={() => window.confirm(`Stop helping with the ${c.college_name} ${term}?`) && act(() => api(`${base}/assistants/${user.id}`, { method: "DELETE" }))} className="font-semibold text-red-600 underline underline-offset-4">Stop helping with this {term}</button></p>}
           {isLeader && c.assistants.length < s.max_assistants && (
             <form onSubmit={(e) => { e.preventDefault(); act(() => api(`${base}/assistants`, { method: "POST", body: { email: email.trim() } }), "Added. They have been told.").then(() => setEmail("")); }} className="flex flex-wrap items-end gap-3">
@@ -137,7 +137,7 @@ function Dashboard({ slug, fest, s, c, reload, onRegisterAgain }: { slug: string
         {!c.roster_ok && active && <Notice tone="warn">You have {c.member_count} {c.member_count === 1 ? "person" : "people"}, and {fest.name} asks for {s.min_members}{s.max_members ? `–${s.max_members}` : " or more"}.</Notice>}
         {!c.roster_open && active && <Notice tone="info">Registration has closed, so the list is locked. Ask the committee if something needs to change.</Notice>}
         {c.members.length === 0 ? <p className="text-sm text-mute">Nobody added yet.</p> : (
-          <ul className="divide-y divide-black/5 rounded-2xl bg-wash px-4">
+          <ul className="divide-y divide-ink/5 rounded-2xl bg-wash px-4">
             {c.members.map((m) => (
               <li key={m.id} className="py-3 text-sm">
                 {editing === m.id ? <MemberForm initial={m} busy={busy} label="Save" onCancel={() => setEditing(null)} onSave={(b) => act(() => api(`${base}/members/${m.id}`, { method: "PATCH", body: b })).then(() => setEditing(null))} /> : (
@@ -149,7 +149,7 @@ function Dashboard({ slug, fest, s, c, reload, onRegisterAgain }: { slug: string
           </ul>
         )}
         {canEditRoster && (s.max_members === null || c.member_count < s.max_members) && (
-          <div className="border-t border-black/5 pt-4"><MemberForm busy={busy} label="Add" onSave={(b) => act(() => api(`${base}/members`, { method: "POST", body: b }))} /></div>
+          <div className="border-t border-ink/5 pt-4"><MemberForm busy={busy} label="Add" onSave={(b) => act(() => api(`${base}/members`, { method: "POST", body: b }))} /></div>
         )}
       </section>
 

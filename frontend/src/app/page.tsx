@@ -1,180 +1,134 @@
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { getAllEvents, getColleges, getLiveFests } from "@/lib/api";
-import { dayKey, formatDay, isUpcoming } from "@/lib/format";
-import { Button } from "@/components/ui/Button";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion";
-import { HeroShowcase } from "@/components/home/HeroShowcase";
-import { PosterArt } from "@/components/Poster";
-import { Programme } from "@/components/Programme";
+import type { Fest, FestEvent } from "@/lib/types";
+import { formatDay, formatTime, isUpcoming } from "@/lib/format";
+import { stockPhoto } from "@/lib/stock";
+import { Reveal } from "@/components/motion";
+import { Spotlight, type SpotlightItem } from "@/components/home/Spotlight";
+import { QuickFilters } from "@/components/home/CategoryTiles";
+import { WeekPicker } from "@/components/home/WeekPicker";
+import { VibeExplorer } from "@/components/home/VibeExplorer";
+import { CampusMarquee } from "@/components/home/CampusMarquee";
 import { FestPoster } from "@/components/FestPoster";
-import { Faq } from "@/components/Faq";
-import { SearchLauncher } from "@/components/SearchLauncher";
-import { CategoryTabs } from "@/components/home/CategoryTabs";
-import { CollegeCircles } from "@/components/home/CollegeCircles";
-import { PosterCard } from "@/components/Poster";
-import { Rail, RailItem } from "@/components/Rail";
+import { InlineSearch } from "@/components/shell/SearchPalette";
 
 export const revalidate = 30;
 
-const VIBES = ["Cultural", "Technical", "Music", "Sports", "Gaming", "Design", "Business", "Literary", "Technology", "Education"];
+const short = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const span = (dates: string[]) => {
+  if (dates.length === 0) return null;
+  const s = [...dates].sort();
+  return s[0].slice(0, 10) === s[s.length - 1].slice(0, 10) ? short(s[0]) : `${short(s[0])} – ${short(s[s.length - 1])}`;
+};
 
-const FAQ = [
-  { q: "Is HiveOut really free?", a: "Yes. Students never pay to use HiveOut, and it is free for colleges and committees. Some fest events may have their own ticket price, which the organisers set." },
-  { q: "How do I register for an event?", a: "Create a free account, open a fest and get your fest pass, then register for the events you want. Events that need approval show as waiting until the organisers confirm." },
-  { q: "What is the QR pass?", a: "Each fest gives you one pass with a QR code. You will find it in My passes. Show it at the gate." },
-  { q: "Can I pay for tickets here?", a: "Online payment is not live yet. For paid events the organisers will tell you how to pay." },
-  { q: "I run a fest. How do I list it?", a: "Get in touch with HiveOut and we will switch on committee tools for your account. Then create your fest in the committee dashboard, add your team, publish events and make the fest live when you are ready." },
-  { q: "Will you list city events too?", a: "Yes, later. We are starting with college fests, and the same account will work for everything else." },
-];
+/** Fests with a promo video lead the spotlight, then fests with artwork, soonest first; events with artwork fill in. */
+function spotlight(fests: Fest[], upcoming: FestEvent[], collegeName: (id: number | null) => string | null): SpotlightItem[] {
+  const next = (f: Fest) => upcoming.find((e) => e.fest_id === f.id)?.date ?? f.start_date ?? "9999";
+  const festItems = fests.filter((f) => f.banner_url || f.promo_video_url)
+    .sort((a, b) => Number(!!b.promo_video_url) - Number(!!a.promo_video_url) || next(a).localeCompare(next(b)))
+    .map((f): SpotlightItem => {
+      const own = upcoming.filter((e) => e.fest_id === f.id).map((e) => e.date);
+      const college = collegeName(f.college_id);
+      return {
+        key: `f${f.id}`, href: `/fests/${f.slug}`, image: f.banner_url, video: f.promo_video_url, title: f.name, blurb: f.tagline,
+        kicker: college ? `College fest · ${college}` : "College fest",
+        when: span(own) ?? (f.start_date ? span([f.start_date, f.end_date ?? f.start_date]) : f.dates_tba ? "Dates coming soon" : null),
+        where: f.campus_address ?? college,
+        count: f.event_count > 0 ? `${f.event_count} event${f.event_count === 1 ? "" : "s"}` : null,
+        cta: "Get your pass",
+      };
+    });
+  const eventItems = upcoming.filter((e) => e.image_url).map((e): SpotlightItem => ({
+    key: `e${e.id}`, href: `/events/${e.id}`, image: e.image_url, title: e.title,
+    kicker: [e.category ?? "Event", e.fest_name].filter(Boolean).join(" · "),
+    when: `${formatDay(e.date)}${e.time ? `, ${formatTime(e.time)}` : ""}`, where: e.location, cta: "See the event",
+  }));
+  return [...festItems.slice(0, 4), ...eventItems].slice(0, 5);
+}
 
 export default async function Home() {
   const [fests, events, colleges] = await Promise.all([getLiveFests(), getAllEvents(), getColleges()]);
   const collegeName = (id: number | null) => colleges?.find((c) => c.id === id)?.name ?? null;
-  const upcoming = (events ?? []).filter(isUpcoming).sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""));
-  const firstFest = fests?.[0];
-  const photo = firstFest ? { id: firstFest.id, title: firstFest.name, image: firstFest.banner_url } : upcoming[0] ? { id: upcoming[0].id, title: upcoming[0].title, image: upcoming[0].image_url } : null;
+  const upcoming = (events ?? []).filter((e) => isUpcoming(e) && !e.cancelled).sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""));
 
-  // Next three days that have events, like an agenda
-  const byDay = new Map<string, typeof upcoming>();
-  for (const e of upcoming) { const k = dayKey(e.date); byDay.set(k, [...(byDay.get(k) ?? []), e]); }
-  const agenda = Array.from(byDay.entries()).slice(0, 3);
-  const showcase = (fests ?? []).slice(0, 3);
+  // Fests with artwork and a line-up first, so the showcase opens strong
+  const festList = [...(fests ?? [])].sort((a, b) => Number(!!b.promo_video_url) - Number(!!a.promo_video_url) || Number(!!b.banner_url) - Number(!!a.banner_url) || b.event_count - a.event_count);
 
   return (
     <>
-      <HeroShowcase photo={photo} />
+      <Spotlight items={spotlight(fests ?? [], upcoming, collegeName)} />
 
-      <div className="mx-auto max-w-[1760px] space-y-5 px-4 sm:px-6">
-        <Reveal><div className="mx-auto max-w-2xl space-y-5"><SearchLauncher /><CategoryTabs /></div></Reveal>
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
+        {/* The finder floats over the bottom of the spotlight */}
+        <div className="relative z-10 -mt-14 rounded-[1.5rem] bg-white p-3 shadow-[var(--shadow-pop)] ring-1 ring-line sm:p-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="min-w-0 lg:w-[26rem] lg:shrink-0"><InlineSearch size="lg" placeholder="Search fests, events, venues" /></div>
+            <div className="min-w-0 lg:flex-1"><QuickFilters /></div>
+          </div>
+        </div>
 
-        {/* Intro card with images */}
+        {upcoming.length > 0 ? (
+          <Section title="On this week" sub="Pick a day and see its line-up." id="week-h" href="/events" link="All events">
+            <WeekPicker events={upcoming.slice(0, 40)} />
+          </Section>
+        ) : (
+          <div className="mt-16 rounded-[1.5rem] bg-white px-6 py-14 text-center text-mute ring-1 ring-line">Nothing on just yet. New events land here the moment fests publish them.</div>
+        )}
+
+        {festList.length > 0 && (
+          <Section title="Fests to watch" sub="Full line-ups, venues and passes, all in one place." id="fests-h" href="/fests" link="All fests">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4 lg:grid-rows-2">
+              <div className="col-span-2 lg:row-span-2"><FestPoster fest={festList[0]} college={collegeName(festList[0].college_id)} size="lg" /></div>
+              {festList.slice(1, 5).map((f) => <FestPoster key={f.id} fest={f} college={collegeName(f.college_id)} />)}
+            </div>
+          </Section>
+        )}
+      </div>
+
+      <VibeExplorer events={upcoming} />
+      {colleges && colleges.length > 0 && <CampusMarquee colleges={colleges} />}
+
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <Reveal>
-          <section className="card grid gap-8 overflow-hidden p-6 sm:p-10 lg:grid-cols-2">
-            <div className="flex flex-col justify-center">
-              <h2 className="font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">Find every fest happening around you</h2>
-              <p className="mt-4 max-w-md text-lg text-mute">Browse fests by college, see the full programme and register for events without a spreadsheet in sight.</p>
-              <div className="mt-6 flex flex-wrap gap-2.5">
-                <span className="rounded-full bg-chip px-4 py-2 text-sm font-medium text-chip-ink">{(fests ?? []).length} live fest{(fests ?? []).length === 1 ? "" : "s"}</span>
-                <span className="rounded-full bg-chip px-4 py-2 text-sm font-medium text-chip-ink">{upcoming.length} upcoming event{upcoming.length === 1 ? "" : "s"}</span>
+          <section className="relative mt-20 overflow-hidden rounded-[1.75rem] bg-ink sm:mt-28">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={stockPhoto("Fest", 1600)} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover opacity-60" />
+            <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/70 to-ink/20" />
+            <div className="relative flex flex-col gap-6 p-8 sm:p-12 lg:flex-row lg:items-end lg:justify-between lg:p-16">
+              <div className="max-w-xl text-white">
+                <p className="text-sm font-semibold text-brand-soft">For fest committees</p>
+                <h2 className="mt-2 text-balance font-display text-4xl font-semibold leading-[1.02] sm:text-5xl">Bring your fest to HiveOut</h2>
+                <p className="mt-4 text-lg text-white/75">Publish events, sell passes, scan at the gate even offline, and run your team and budget from one dashboard. Free for committees.</p>
               </div>
-              <div className="mt-8"><Button href="/fests" size="lg">See all fests <ArrowRight className="h-5 w-5" /></Button></div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              {showcase.length > 0 ? showcase.slice(0, 3).map((f, i) => (
-                <Link key={f.id} href={`/fests/${f.slug}`} className={`group relative overflow-hidden rounded-3xl bg-wash transition hover:-translate-y-1 hover:shadow-[var(--shadow-pop)] ${i === 0 ? "col-span-2 aspect-[16/9]" : "aspect-square"}`}>
-                  <div className="h-full w-full transition duration-700 group-hover:scale-105"><PosterArt id={f.id} title={f.name} image={f.banner_url} kicker="College fest" showTitle={false} /></div>
-                  <div className="glass-photo absolute inset-x-2.5 bottom-2.5 rounded-2xl px-4 py-3"><p className="truncate font-display text-lg font-semibold">{f.name}</p></div>
-                </Link>
-              )) : <div className="col-span-2 flex aspect-[16/9] items-center justify-center rounded-3xl bg-wash text-mute">Fests appear here soon</div>}
-            </div>
-          </section>
-        </Reveal>
-
-        {/* Agenda card */}
-        {agenda.length > 0 && (
-          <Reveal>
-            <section className="card p-6 sm:p-10">
-              <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Coming up</h2>
-              <ul className="mt-6 space-y-6">
-                {agenda.map(([k, list]) => (
-                  <li key={k} className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-6">
-                    <span className="inline-flex w-fit shrink-0 items-center rounded-2xl bg-chip px-5 py-3 text-lg font-medium text-chip-ink sm:w-36 sm:justify-center">{formatDay(k)}</span>
-                    <p className="pt-1 text-lg leading-relaxed">
-                      {list.map((e, i) => <span key={e.id}><Link href={`/events/${e.id}`} className="font-medium transition hover:text-chip-ink hover:underline">{e.title}</Link>{i < list.length - 1 ? ", " : ""}</span>)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-8"><Link href="/events" className="inline-flex items-center gap-2 font-semibold text-chip-ink">See the full calendar <ArrowRight className="h-4 w-4" /></Link></div>
-            </section>
-          </Reveal>
-        )}
-
-        {/* This week, photo-led */}
-        {upcoming.length > 0 && (
-          <Reveal>
-            <section className="card p-6 sm:p-10">
-              <div className="mb-6 flex items-end justify-between gap-4"><h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Happening soon</h2><Link href="/events" className="hidden items-center gap-1 font-semibold sm:flex">All events <ArrowRight className="h-4 w-4" /></Link></div>
-              <Rail label="Happening soon">{upcoming.slice(0, 10).map((e) => <RailItem key={e.id}><PosterCard event={e} /></RailItem>)}</Rail>
-            </section>
-          </Reveal>
-        )}
-
-        {/* Vibes */}
-        <Reveal>
-          <section className="card p-6 sm:p-10">
-            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Pick your kind of fest</h2>
-            <p className="mt-3 max-w-xl text-mute">Cultural nights, hackathons, gigs and sports. Jump straight to what you like.</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              {VIBES.map((v) => <Link key={v} href={`/events?category=${v}`} className="rounded-full bg-chip px-5 py-2.5 text-base font-medium text-chip-ink transition hover:bg-ink hover:text-white active:scale-95">{v}</Link>)}
-            </div>
-          </section>
-        </Reveal>
-
-        {/* Featured fests */}
-        {(fests ?? []).length > 0 && (
-          <section className="card p-6 sm:p-10">
-            <div className="mb-6 flex items-end justify-between gap-4"><h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Fests on HiveOut</h2><Link href="/fests" className="hidden items-center gap-1 font-semibold text-chip-ink sm:flex">All fests <ArrowRight className="h-4 w-4" /></Link></div>
-            <Stagger className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-              {(fests ?? []).slice(0, 8).map((f) => <StaggerItem key={f.id}><FestPoster fest={f} college={collegeName(f.college_id)} /></StaggerItem>)}
-            </Stagger>
-          </section>
-        )}
-
-        {/* Programme preview */}
-        {upcoming.length > 0 && <Reveal><Programme events={upcoming.slice(0, 12)} title="What is on" /></Reveal>}
-
-        {/* Colleges */}
-        {colleges && colleges.length > 0 && <Reveal><CollegeCircles colleges={colleges} /></Reveal>}
-
-        {/* Plans */}
-        <Reveal>
-          <section className="card p-6 sm:p-10">
-            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Join HiveOut</h2>
-            <p className="mt-3 max-w-xl text-mute">Free for students and free for committees. No card, no catch.</p>
-            <Stagger className="mt-8 grid gap-4 md:grid-cols-3">
-              {[
-                { name: "Students", price: "Free", points: ["Browse every fest", "One-tap registration", "QR pass in your pocket"], cta: "Create an account", href: "/signup", main: true },
-                { name: "Committees", price: "Free", points: ["Publish events", "Approve registrations", "Manage your team"], cta: "Open the dashboard", href: "/dashboard", main: false },
-                { name: "City events", price: "Soon", points: ["Concerts and gigs", "Same HiveOut account", "Coming after fests"], cta: "Stay tuned", href: "/events", main: false },
-              ].map((p) => (
-                <StaggerItem key={p.name}>
-                  <div className={`flex h-full flex-col rounded-3xl p-7 ${p.main ? "bg-ink text-white" : "bg-wash"}`}>
-                    <p className={`text-sm font-semibold ${p.main ? "text-brand" : "text-mute"}`}>{p.name}</p>
-                    <p className="mt-1 font-display text-5xl font-semibold tracking-tight">{p.price}</p>
-                    <ul className="mt-6 flex-1 space-y-3">{p.points.map((pt) => <li key={pt} className="flex items-center gap-2.5"><Check className={`h-4 w-4 ${p.main ? "text-brand" : "text-ink"}`} />{pt}</li>)}</ul>
-                    <Link href={p.href} className={`mt-8 inline-flex h-12 items-center justify-center rounded-full text-[0.9375rem] font-semibold transition active:scale-[0.97] ${p.main ? "bg-white text-ink hover:bg-chip" : "bg-white text-ink shadow-[var(--shadow-card)] hover:bg-chip"}`}>{p.cta}</Link>
-                  </div>
-                </StaggerItem>
-              ))}
-            </Stagger>
-          </section>
-        </Reveal>
-
-        {/* FAQ */}
-        <Reveal>
-          <section className="card p-6 sm:p-10">
-            <h2 className="mb-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Questions, answered</h2>
-            <Faq items={FAQ} />
-          </section>
-        </Reveal>
-
-        {/* Final CTA */}
-        <Reveal>
-          <section className="dots relative overflow-hidden rounded-[1.5rem] bg-ink px-6 py-16 text-center text-white">
-            <div className="absolute inset-0 bg-ink/95" aria-hidden />
-            <div className="relative">
-              <h2 className="mx-auto max-w-2xl font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">Join us this fest season</h2>
-              <p className="mx-auto mt-4 max-w-md text-lg text-white/70">Get your free pass and never miss an event.</p>
-              <div className="mt-8 flex flex-wrap justify-center gap-3">
-                <Link href="/signup" className="inline-flex h-14 items-center rounded-full bg-brand px-8 font-semibold text-on-brand transition hover:bg-brand-deep active:scale-[0.97]">Join free</Link>
-                <Link href="/fests" className="inline-flex h-14 items-center rounded-full bg-white/10 px-8 font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/20 active:scale-[0.97]">Explore fests</Link>
-              </div>
+              <Link href="/dashboard" className="inline-flex h-13 shrink-0 items-center gap-2 self-start rounded-full bg-white px-7 py-3.5 font-semibold text-brand transition hover:bg-tint lg:self-auto">Host your fest <ArrowRight className="h-4 w-4" /></Link>
             </div>
           </section>
         </Reveal>
       </div>
     </>
+  );
+}
+
+function Head({ title, sub, id, href, link }: { title: string; sub?: string; id: string; href?: string; link?: string }) {
+  return (
+    <div className="mb-6 flex items-end justify-between gap-4">
+      <div>
+        <h2 id={id} className="font-display text-[1.75rem] font-semibold leading-tight text-ink sm:text-[2.25rem]">{title}</h2>
+        {sub && <p className="mt-1 text-mute">{sub}</p>}
+      </div>
+      {href && <Link href={href} className="mb-1 flex shrink-0 items-center gap-1 text-sm font-semibold text-brand hover:underline">{link} <ArrowRight className="h-3.5 w-3.5" /></Link>}
+    </div>
+  );
+}
+
+function Section({ title, sub, id, href, link, children }: { title: string; sub?: string; id: string; href?: string; link?: string; children: React.ReactNode }) {
+  return (
+    <Reveal>
+      <section className="pt-16 sm:pt-20" aria-labelledby={id}>
+        <Head title={title} sub={sub} id={id} href={href} link={link} />
+        {children}
+      </section>
+    </Reveal>
   );
 }

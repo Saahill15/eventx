@@ -28,8 +28,8 @@ export function SecurityTab() {
       {rows === null ? <Skeleton className="h-40" /> : rows.length === 0 ? <EmptyState title="Nothing here" body={filter === "failed" ? "No failed sign-in attempts." : "No sign-in attempts yet."} /> : (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left text-sm">
-            <thead><tr className="border-b border-black/5 text-xs uppercase tracking-wider text-mute"><th className="px-5 py-3">When</th><th className="px-3 py-3">Where</th><th className="px-3 py-3">Email</th><th className="px-3 py-3">From</th><th className="px-5 py-3">Result</th></tr></thead>
-            <tbody className="divide-y divide-black/5">
+            <thead><tr className="border-b border-ink/5 text-xs uppercase tracking-wider text-mute"><th className="px-5 py-3">When</th><th className="px-3 py-3">Where</th><th className="px-3 py-3">Email</th><th className="px-3 py-3">From</th><th className="px-5 py-3">Result</th></tr></thead>
+            <tbody className="divide-y divide-ink/5">
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td className="whitespace-nowrap px-5 py-3 text-mute">{when(r.at)}</td>

@@ -64,7 +64,7 @@ export function FestProgramme({ events, startDate, daysCount, title = "Programme
           {(["all", ...days] as const).map((d) => {
             const on = pick === d;
             return (
-              <button key={d} onClick={() => setPick(d)} aria-pressed={on} className={`shrink-0 rounded-2xl px-5 py-3 text-sm font-semibold transition ${on ? "bg-ink text-white" : "bg-chip text-chip-ink hover:bg-tint"}`}>
+              <button key={d} onClick={() => setPick(d)} aria-pressed={on} className={`shrink-0 rounded-2xl px-5 py-3 text-sm font-semibold transition ${on ? "bg-brand text-white" : "bg-chip text-chip-ink hover:bg-tint"}`}>
                 {d === "all" ? "All days" : <>Day {number(d)} <span className="font-normal opacity-80">· {short(d)}</span></>}
               </button>
             );
@@ -78,7 +78,7 @@ export function FestProgramme({ events, startDate, daysCount, title = "Programme
           const venues = new Set(list.map((p) => p.event.location).filter(Boolean));
           return (
             <section key={d} aria-label={`Day ${number(d)}`}>
-              <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-1 border-b border-black/10 pb-3">
+              <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-1 border-b border-ink/10 pb-3">
                 <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-chip-ink">Day {number(d)}</p><h3 className="font-display text-2xl font-semibold tracking-tight">{formatLongDay(`${d}T00:00:00`)}</h3></div>
                 <p className="text-sm text-mute">{list.length === 0 ? "Nothing scheduled yet" : `${list.length} event${list.length === 1 ? "" : "s"}${venues.size > 0 ? ` · ${venues.size} venue${venues.size === 1 ? "" : "s"}` : ""}${list.some((p) => p.event.time) ? ` · from ${formatTime(list.find((p) => p.event.time)!.event.time)}` : ""}`}</p>
               </div>

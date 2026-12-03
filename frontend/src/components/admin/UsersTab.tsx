@@ -277,7 +277,7 @@ function UserPanel({ user, colleges, isMe, onClose, onDone }: { user: AdminUser;
                 <ul className="mt-4 divide-y divide-[var(--ws-border)] rounded-lg border border-[var(--ws-border)]">
                   {detail.active_sessions.slice(0, 5).map((s, i) => (
                     <li key={i} className="flex flex-wrap justify-between gap-2 p-3 text-[13px]">
-                      <span className="truncate text-neutral-700">{s.user_agent ?? "Unknown device"}</span>
+                      <span className="truncate text-ink/80">{s.user_agent ?? "Unknown device"}</span>
                       <span className="text-mute">{s.ip ?? "no IP"} · last seen {dateTime(s.last_seen_at)}</span>
                     </li>
                   ))}
@@ -472,10 +472,10 @@ export function UsersTab() {
                 const isMe = u.id === user?.id;
                 const names = u.college_ids.map((id) => colleges.find((c) => c.id === id)?.name).filter(Boolean).join(", ");
                 return (
-                  <tr key={u.id} className="border-b border-[var(--ws-border)] last:border-0 hover:bg-black/[0.015]">
+                  <tr key={u.id} className="border-b border-[var(--ws-border)] last:border-0 hover:bg-ink/[0.015]">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-wash text-[13px] font-semibold text-neutral-700">{initial(u.name)}</div>
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-wash text-[13px] font-semibold text-ink/80">{initial(u.name)}</div>
                         <div className="min-w-0">
                           <p className="truncate font-medium">{u.name}{isMe && <span className="ml-1.5 text-[12px] font-normal text-mute">(you)</span>}</p>
                           <p className="truncate text-[13px] text-mute">{u.email}</p>
@@ -485,7 +485,7 @@ export function UsersTab() {
                     <td className="px-5 py-3.5"><Pill tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Pill></td>
                     <td className="px-5 py-3.5"><AccessCell u={u} /></td>
                     <td className="max-w-[220px] px-5 py-3.5 text-[13px]">{u.role === "organizer" ? (names ? <span className="line-clamp-2">{names}</span> : <span className="text-mute">None</span>) : <span className="text-mute">—</span>}</td>
-                    <td className="px-5 py-3.5">{u.is_active ? <span className="text-[13px] text-neutral-600">Active</span> : <Pill tone="red">Suspended</Pill>}</td>
+                    <td className="px-5 py-3.5">{u.is_active ? <span className="text-[13px] text-mute">Active</span> : <Pill tone="red">Suspended</Pill>}</td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-[13px] text-mute">{day(u.created_at)}</td>
                     <td className="px-5 py-3.5 text-right">
                       {u.role === "admin" || isMe ? null : <Button size="sm" variant="outline" onClick={() => setSelected(u)}>Manage</Button>}
@@ -503,7 +503,7 @@ export function UsersTab() {
                 <li key={u.id} className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-wash text-[13px] font-semibold text-neutral-700">{initial(u.name)}</div>
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-wash text-[13px] font-semibold text-ink/80">{initial(u.name)}</div>
                       <div className="min-w-0">
                         <p className="truncate font-medium">{u.name}{isMe && <span className="ml-1.5 text-[12px] font-normal text-mute">(you)</span>}</p>
                         <p className="truncate text-[13px] text-mute">{u.email}</p>

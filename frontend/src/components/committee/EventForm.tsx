@@ -94,7 +94,7 @@ function addDays(iso: string, n: number): string {
 
 function Section({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-4 border-t border-black/5 pt-6 first:border-0 first:pt-0" aria-label={title}>
+    <section className="space-y-4 border-t border-ink/5 pt-6 first:border-0 first:pt-0" aria-label={title}>
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">{n}</span>
         <div><h3 className="font-display text-lg font-semibold tracking-tight">{title}</h3>{hint && <p className="text-sm text-mute">{hint}</p>}</div>
@@ -106,7 +106,7 @@ function Section({ n, title, hint, children }: { n: number; title: string; hint?
 
 function Choice({ checked, disabled, onChange, title, body, name }: { checked: boolean; disabled?: boolean; onChange: () => void; title: string; body?: string; name: string }) {
   return (
-    <label className={`flex cursor-pointer items-start gap-3 rounded-2xl p-3.5 ring-1 transition ${checked ? "bg-white ring-ink" : "bg-white/60 ring-black/10 hover:ring-black/30"} ${disabled ? "cursor-not-allowed opacity-60" : ""}`}>
+    <label className={`flex cursor-pointer items-start gap-3 rounded-2xl p-3.5 ring-1 transition ${checked ? "bg-white ring-ink" : "bg-white/60 ring-ink/10 hover:ring-ink/30"} ${disabled ? "cursor-not-allowed opacity-60" : ""}`}>
       <input type="radio" name={name} className="mt-1 h-4 w-4 accent-[#111]" checked={checked} disabled={disabled} onChange={onChange} />
       <span><span className="block text-sm font-semibold">{title}</span>{body && <span className="block text-sm text-mute">{body}</span>}</span>
     </label>
@@ -263,11 +263,11 @@ export function EventForm({ kind, fest, event, copyOf = null, siblings = [], onS
             <legend className="sr-only">Event template</legend>
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Event template">
               {TEMPLATES.map((t) => (
-                <button key={t.key} type="button" role="radio" aria-checked={template === t.key} onClick={() => applyTemplate(t)} className={`rounded-2xl p-3.5 text-left ring-1 transition ${template === t.key ? "bg-white ring-2 ring-ink" : "bg-white/60 ring-black/10 hover:ring-black/30"}`}>
+                <button key={t.key} type="button" role="radio" aria-checked={template === t.key} onClick={() => applyTemplate(t)} className={`rounded-2xl p-3.5 text-left ring-1 transition ${template === t.key ? "bg-white ring-2 ring-ink" : "bg-white/60 ring-ink/10 hover:ring-ink/30"}`}>
                   <span className="block text-sm font-semibold">{t.label}</span><span className="block text-xs text-mute">{t.about}</span>
                 </button>
               ))}
-              <button type="button" role="radio" aria-checked={template === "blank"} onClick={() => applyTemplate(null)} className={`rounded-2xl p-3.5 text-left ring-1 transition ${template === "blank" ? "bg-white ring-2 ring-ink" : "bg-white/60 ring-black/10 hover:ring-black/30"}`}>
+              <button type="button" role="radio" aria-checked={template === "blank"} onClick={() => applyTemplate(null)} className={`rounded-2xl p-3.5 text-left ring-1 transition ${template === "blank" ? "bg-white ring-2 ring-ink" : "bg-white/60 ring-ink/10 hover:ring-ink/30"}`}>
                 <span className="block text-sm font-semibold">Start blank</span><span className="block text-xs text-mute">Fill in everything yourself</span>
               </button>
             </div>
@@ -488,7 +488,7 @@ export function EventForm({ kind, fest, event, copyOf = null, siblings = [], onS
         <Section n={nDetails + 1} title="Questions for people who register" hint="Anything you need to know from each registration, such as their college or a team name."><QuestionsEditor value={questions} onChange={setQuestions} locked={locked} /></Section>
       )}
 
-      <div className="flex gap-3 border-t border-black/5 pt-6">
+      <div className="flex gap-3 border-t border-ink/5 pt-6">
         <Button type="submit" size="lg" disabled={busy || (isFest && days.length > 0 && !f.date)}>{busy ? "Saving…" : event ? "Save changes" : isFest ? "Add event" : "Submit for approval"}</Button>
         <Button type="button" size="lg" variant="ghost" onClick={onCancel}>Cancel</Button>
       </div>

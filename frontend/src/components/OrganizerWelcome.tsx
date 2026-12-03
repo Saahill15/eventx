@@ -29,12 +29,12 @@ export function OrganizerWelcome() {
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="welcome-title" className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+    <div role="dialog" aria-modal="true" aria-labelledby="welcome-title" className="fixed inset-0 z-[110] flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm">
       <div className="card w-full max-w-lg p-8 text-center shadow-[var(--shadow-pop)] sm:p-10">
         <span className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-3xl bg-tint text-tint-ink"><PartyPopper className="h-8 w-8" /></span>
         <h2 id="welcome-title" className="font-display text-3xl font-bold tracking-tight">You are now an organiser</h2>
         <p className="mt-3 text-mute">Hi {user.first_name ?? user.name}, the HiveOut team has upgraded your account. You can now create and run fests{names.length ? <> for <strong className="text-ink">{names.join(", ")}</strong></> : null}.</p>
-        <ul className="mx-auto mt-6 max-w-sm space-y-2 text-left text-sm text-neutral-700">
+        <ul className="mx-auto mt-6 max-w-sm space-y-2 text-left text-sm text-ink/80">
           <li className="flex gap-3"><span className="font-bold text-tint-ink">1</span> Create your fest and fill in its details and events.</li>
           <li className="flex gap-3"><span className="font-bold text-tint-ink">2</span> Send it to HiveOut for a quick review.</li>
           <li className="flex gap-3"><span className="font-bold text-tint-ink">3</span> Once approved, go live and let students register.</li>

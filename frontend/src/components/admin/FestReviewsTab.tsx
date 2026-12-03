@@ -81,7 +81,7 @@ function FestCard({ r, onDone }: { r: FestReview; onDone: () => void }) {
       </div>
 
       {open && (
-        <div className="mt-6 space-y-6 border-t border-black/5 pt-6">
+        <div className="mt-6 space-y-6 border-t border-ink/5 pt-6">
           {r.missing.length > 0 && <Notice tone="warn"><strong>Incomplete:</strong> {r.missing.join(" · ")}</Notice>}
           {f.review_note && <Notice tone="info"><strong>Last note:</strong> {f.review_note}</Notice>}
           {(f.review_fields ?? []).length > 0 && (
@@ -98,12 +98,12 @@ function FestCard({ r, onDone }: { r: FestReview; onDone: () => void }) {
             <Detail label="Short link">{r.short_link ? `/${r.short_link}` : ""}</Detail>
             <Detail label="College partnership">{r.college ? `${r.college.partner_status === "partner" ? "Partner" : "Prospect"}${r.college.coordinator_name ? ` · ${r.college.coordinator_name}` : ""}${r.college.coordinator_phone ? ` · ${r.college.coordinator_phone}` : ""}` : "No college linked"}</Detail>
           </dl>
-          {f.description && <p className="whitespace-pre-line text-sm text-neutral-700">{f.description}</p>}
+          {f.description && <p className="whitespace-pre-line text-sm text-ink/80">{f.description}</p>}
 
           {r.events.length > 0 && (
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-mute">Events</p>
-              <ul className="divide-y divide-black/5 rounded-2xl bg-wash px-4">
+              <ul className="divide-y divide-ink/5 rounded-2xl bg-wash px-4">
                 {r.events.map((e) => <li key={e.id} className="flex flex-wrap justify-between gap-2 py-2.5 text-sm"><span className="font-medium">{e.title}</span><span className="text-mute">{formatDay(e.date)} · {formatTime(e.time)}{e.end_time ? `–${formatTime(e.end_time)}` : ""} · {e.location ?? "No venue"}</span></li>)}
               </ul>
             </div>
@@ -117,7 +117,7 @@ function FestCard({ r, onDone }: { r: FestReview; onDone: () => void }) {
           <ChangeDirector slug={f.slug} onDone={onDone} />
 
           {f.review_status === "approved" && (
-            <div className="space-y-3 border-t border-black/5 pt-5">
+            <div className="space-y-3 border-t border-ink/5 pt-5">
               <ErrorNote>{act.error}</ErrorNote>
               {mode === "unpublish" ? (
                 <DecisionForm placeholder="Why is it being taken offline? The organiser will see this and can fix and resubmit." submitLabel="Take offline" busy={act.busy} onCancel={() => setMode("")} onSubmit={(n, fl) => decide("unpublish", n, fl)} />
@@ -126,7 +126,7 @@ function FestCard({ r, onDone }: { r: FestReview; onDone: () => void }) {
           )}
 
           {f.review_status === "in_review" && (
-            <div className="space-y-3 border-t border-black/5 pt-5">
+            <div className="space-y-3 border-t border-ink/5 pt-5">
               <ErrorNote>{act.error}</ErrorNote>
               {mode && mode !== "unpublish" ? (
                 <DecisionForm placeholder={mode === "reject" ? "Why is this being rejected? The organiser will see this." : "Anything else the organiser should know?"} submitLabel={mode === "reject" ? "Reject fest" : "Send back"} busy={act.busy} onCancel={() => setMode("")} onSubmit={(n, fl) => decide(mode, n, fl)} />

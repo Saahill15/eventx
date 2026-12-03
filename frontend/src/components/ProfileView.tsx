@@ -97,7 +97,7 @@ function Security() {
           <Button size="sm" variant="outline" onClick={async () => { await api("/api/auth/logout-all", { method: "POST" }).catch(() => {}); logout(); router.push("/login"); }}>Sign out everywhere</Button>
         </div>
         {sessions === null ? <p className="text-sm text-mute">Loading…</p> : (
-          <ul className="divide-y divide-black/5">
+          <ul className="divide-y divide-ink/5">
             {sessions.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
@@ -122,7 +122,7 @@ export function ProfileView() {
   return (
     <div className="space-y-5">
       <div className="card flex items-center gap-5 p-7">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-ink font-display text-2xl font-bold text-white">{user.name.charAt(0).toUpperCase()}</div>
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand font-display text-2xl font-bold text-white">{user.name.charAt(0).toUpperCase()}</div>
         <div className="min-w-0">
           <p className="truncate font-display text-2xl font-semibold tracking-tight">{user.name}</p>
           <p className="truncate text-mute">{user.email}</p>

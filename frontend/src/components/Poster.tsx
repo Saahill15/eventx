@@ -2,53 +2,84 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { MapPin } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Clock, MapPin } from "lucide-react";
 import { mediaSrc } from "@/lib/api";
 import type { FestEvent } from "@/lib/types";
 import { formatDayNumber, formatMonthShort, formatTime, priceLabel } from "@/lib/format";
+import { stockPhoto } from "@/lib/stock";
 
+// Light indigo tints, still used for small accents such as the fest timeline
 const TINTS = [
-  { bg: "linear-gradient(160deg,#35353b,#111111)", ink: "#ffffff" },
-  { bg: "linear-gradient(160deg,#3b3220,#111111)", ink: "#ffffff" },
-  { bg: "linear-gradient(160deg,#25303d,#111111)", ink: "#ffffff" },
-  { bg: "linear-gradient(160deg,#3a2a2a,#111111)", ink: "#ffffff" },
-  { bg: "linear-gradient(160deg,#2c3a30,#111111)", ink: "#ffffff" },
+  { bg: "#e3e7f5", line: "#b9c2e6", ink: "#26356f" },
+  { bg: "#d9def2", line: "#aab5e0", ink: "#1b2754" },
+  { bg: "#eceef5", line: "#c3c9e3", ink: "#26356f" },
+  { bg: "#dde2f4", line: "#b0bae2", ink: "#26356f" },
+  { bg: "#e7e9f3", line: "#bdc4df", ink: "#1b2754" },
 ];
-
 export const tintFor = (id: number) => TINTS[id % TINTS.length];
 
-/** Cover art: the photo when there is one, otherwise a typographic poster so every listing looks designed. */
-export function PosterArt({ id, title, image, kicker, className = "", showTitle = true }: { id: number; title: string; image?: string | null; kicker?: string | null; className?: string; showTitle?: boolean }) {
-  if (image) {
+/** A plain image that swaps to a fallback when it fails, even if it failed before the page hydrated */
+export function SafeImg({ src, fallback, className = "", eager = false }: { src: string | null | undefined; fallback: string; className?: string; eager?: boolean }) {
+  const [bad, setBad] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => { const el = ref.current; if (el && el.complete && el.naturalWidth === 0) setBad(true); }, [src]);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img ref={ref} src={!src || bad ? fallback : (mediaSrc(src) ?? src)} alt="" aria-hidden referrerPolicy="no-referrer" loading={eager ? "eager" : "lazy"} onError={() => setBad(true)} className={className} />;
+}
+
+/**
+ * A listing's picture. Organisers' own artwork shows as it is. Without it (or when it fails to load) a photo for the
+ * category stands in, washed in indigo, so a placeholder never passes for the fest's own poster but still looks good.
+ */
+export function PosterArt({ id, title, image, category, className = "", eager = false }: { id?: number; title: string; image?: string | null; category?: string | null; kicker?: string | null; showTitle?: boolean; className?: string; eager?: boolean }) {
+  const [broken, setBroken] = useState(false);
+  const img = useRef<HTMLImageElement>(null);
+  // An image can fail before the page hydrates, when onError is not attached yet
+  useEffect(() => { const el = img.current; if (el && el.complete && el.naturalWidth === 0) setBroken(true); }, [image]);
+  if (image && !broken) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={mediaSrc(image) ?? image} alt={title} loading="lazy" referrerPolicy="no-referrer" className={`h-full w-full object-cover ${className}`} />;
+    return <img ref={img} src={mediaSrc(image) ?? image} alt={title} loading={eager ? "eager" : "lazy"} referrerPolicy="no-referrer" onError={() => setBroken(true)} className={`h-full w-full object-cover ${className}`} />;
   }
-  const t = tintFor(id);
   return (
-    <div className={`relative h-full w-full overflow-hidden ${className}`} style={{ background: t.bg, color: t.ink }} role="img" aria-label={title}>
-      <svg className="absolute -right-8 -top-10 h-56 w-56 opacity-25" viewBox="0 0 100 115" aria-hidden><path d="M50 4 94 29v57L50 111 6 86V29z" fill="none" stroke="currentColor" strokeWidth="3" /><path d="M50 24 76 39v37L50 91 24 76V39z" fill="none" stroke="currentColor" strokeWidth="3" /></svg>
-      <div className="absolute inset-x-5 top-5">{kicker && <span className="text-[11px] font-bold uppercase tracking-[0.16em] opacity-70">{kicker}</span>}</div>
-      {showTitle && <p className="absolute inset-x-5 bottom-24 font-display text-[1.7rem] font-semibold leading-[1.02] tracking-tight line-clamp-4 sm:text-3xl">{title}</p>}
-    </div>
+    <span className={`relative block h-full w-full overflow-hidden bg-brand ${className}`} role="img" aria-label={title}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={stockPhoto(category, 800, id)} alt="" loading={eager ? "eager" : "lazy"} referrerPolicy="no-referrer" className="h-full w-full object-cover grayscale brightness-110 contrast-110" />
+      <span className="absolute inset-0 bg-[#4357b8] mix-blend-color" />
+      <span className="absolute inset-0 bg-[#26356f]/15" />
+    </span>
   );
 }
 
-/** Portrait poster for an event, used in rails and grids. */
-export function PosterCard({ event, className = "" }: { event: FestEvent; className?: string }) {
+/**
+ * The HiveOut event card: a tall picture with the date pinned on it, and the title, place and time set below so
+ * they read at a glance.
+ */
+export function PosterCard({ event, className = "" }: { event: FestEvent; className?: string; notch?: string }) {
+  const free = event.is_free || !event.price;
   return (
-    <motion.div whileHover={{ y: -6 }} transition={{ type: "spring", stiffness: 300, damping: 22 }} className={className}>
-      <Link href={`/events/${event.id}`} className="group relative block aspect-[3/4] overflow-hidden rounded-3xl bg-wash shadow-[var(--shadow-card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-        <div className="h-full w-full transition duration-700 group-hover:scale-105">
-          <PosterArt id={event.id} title={event.title} image={event.image_url} kicker={event.fest_name ?? event.category} showTitle={false} />
+    <motion.div whileHover={{ y: -6 }} transition={{ type: "spring", stiffness: 300, damping: 24 }} className={className}>
+      <Link href={`/events/${event.id}`} className="group block rounded-[1.25rem] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-[1.25rem] bg-wash shadow-[var(--shadow-card)] transition-shadow duration-300 group-hover:shadow-[var(--shadow-pop)]">
+          <div className="h-full w-full transition duration-700 ease-out group-hover:scale-[1.05]">
+            <PosterArt id={event.id} title={event.title} image={event.image_url} category={event.category} />
+          </div>
+          <span className="absolute left-3 top-3 flex w-12 flex-col items-center rounded-xl bg-white py-1.5 text-ink shadow-sm">
+            <span className="tabular font-display text-xl font-semibold leading-none">{formatDayNumber(event.date)}</span>
+            <span className="mt-0.5 text-[10px] font-bold tracking-wider text-brand">{formatMonthShort(event.date)}</span>
+          </span>
+          {event.cancelled
+            ? <span className="absolute right-3 top-3 rounded-full bg-red-600 px-2.5 py-1 text-xs font-semibold text-white">Cancelled</span>
+            : <span className={`absolute right-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm ${free ? "bg-emerald-500 text-white" : "bg-white text-ink"}`}>{priceLabel(event)}</span>}
+          <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-ink/80 via-ink/30 to-transparent p-3 pt-10">
+            <span className="truncate text-xs font-semibold text-white/90">{event.fest_name ?? event.category ?? "Open event"}</span>
+            <span className="flex h-8 w-8 shrink-0 translate-y-1 items-center justify-center rounded-full bg-white text-brand opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100"><ArrowUpRight className="h-4 w-4" /></span>
+          </span>
         </div>
-        <div className="absolute left-3 top-3 flex h-14 w-12 flex-col items-center justify-center rounded-2xl bg-white text-ink shadow-md">
-          <span className="font-display text-xl font-bold leading-none">{formatDayNumber(event.date)}</span>
-          <span className="mt-0.5 text-[10px] font-bold tracking-wider text-mute">{formatMonthShort(event.date)}</span>
-        </div>
-        <span className={`absolute right-3 top-3 rounded-full px-2.5 py-1 text-xs font-bold ${event.is_free || !event.price ? "bg-mint text-emerald-800" : "bg-white text-ink"}`}>{priceLabel(event)}</span>
-        <div className="glass-photo absolute inset-x-2.5 bottom-2.5 rounded-[1.25rem] p-3.5">
-          <p className="line-clamp-2 font-display text-lg font-semibold leading-tight tracking-tight">{event.title}</p>
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-white/80"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{event.location ?? "Venue to be announced"}{event.time ? ` · ${formatTime(event.time)}` : ""}</span></p>
+        <div className="px-1 pt-3">
+          <p className="line-clamp-2 font-display text-[1.08rem] font-semibold leading-snug text-ink transition group-hover:text-brand">{event.title}</p>
+          <p className="mt-1 flex items-center gap-1 text-[13px] text-mute"><MapPin className="h-3.5 w-3.5 shrink-0 text-brand" /><span className="truncate">{event.location ?? "Venue to be announced"}</span></p>
+          {event.time && <p className="mt-0.5 flex items-center gap-1 text-[13px] text-mute"><Clock className="h-3.5 w-3.5 shrink-0 text-brand" />{formatTime(event.time)}</p>}
         </div>
       </Link>
     </motion.div>

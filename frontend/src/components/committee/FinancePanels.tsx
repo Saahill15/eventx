@@ -13,7 +13,7 @@ export type Section = "overview" | "spending" | "budget" | "income" | "payments"
 function Bar({ value, pending = 0, max, over }: { value: number; pending?: number; max: number; over?: boolean }) {
   const pct = (n: number) => (max > 0 ? Math.min((n / max) * 100, 100) : n > 0 ? 100 : 0);
   return (
-    <div className="h-2 overflow-hidden rounded-full bg-black/[0.07]" role="progressbar" aria-valuenow={Math.round(pct(value))} aria-valuemin={0} aria-valuemax={100}>
+    <div className="h-2 overflow-hidden rounded-full bg-ink/[0.07]" role="progressbar" aria-valuenow={Math.round(pct(value))} aria-valuemin={0} aria-valuemax={100}>
       <div className="flex h-full"><div className={`h-full ${over ? "bg-red-500" : "bg-[var(--ws-accent)]"}`} style={{ width: `${pct(value)}%` }} />{pending > 0 && <div className="h-full bg-amber-300" style={{ width: `${Math.min(pct(pending), 100 - pct(value))}%` }} />}</div>
     </div>
   );
@@ -21,7 +21,7 @@ function Bar({ value, pending = 0, max, over }: { value: number; pending?: numbe
 
 function Tile({ label, value, hint, tone, onClick }: { label: string; value: string; hint?: string; tone?: "bad" | "warn"; onClick?: () => void }) {
   const body = <><p className="text-[13px] text-mute">{label}</p><p className={`mt-1 text-[24px] font-semibold leading-none tracking-tight ${tone === "bad" ? "text-red-600" : ""}`}>{value}</p>{hint && <p className="mt-1.5 text-[13px] text-mute">{hint}</p>}</>;
-  return onClick ? <button onClick={onClick} className="card p-4 text-left transition hover:bg-black/[0.015]">{body}</button> : <div className="card p-4">{body}</div>;
+  return onClick ? <button onClick={onClick} className="card p-4 text-left transition hover:bg-ink/[0.015]">{body}</button> : <div className="card p-4">{body}</div>;
 }
 
 // ─── overview ────────────────────────────────────────────────────────────────
@@ -269,7 +269,7 @@ export function SettingsPanel({ slug, cats, reloadAll }: { slug: string; cats: F
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={receipts.on} onChange={(e) => setReceipts({ ...receipts, on: e.target.checked })} /><span><strong>Ask for a receipt on bigger requests</strong><span className="block text-mute">Switch off if your committee does not need receipts.</span></span></label>
           {receipts.on && <Field label="Receipt needed for requests above (₹)"><input className="field max-w-xs" type="number" min={0} step="0.01" value={receipts.over} onChange={(e) => setReceipts({ ...receipts, over: e.target.value })} /></Field>}
         </div>
-        <div className="space-y-2 border-t border-black/5 pt-4">
+        <div className="space-y-2 border-t border-ink/5 pt-4">
           <p className="text-[15px] font-semibold">Refunds when a student cancels</p>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={refund.on} onChange={(e) => setRefund({ ...refund, on: e.target.checked })} /><span><strong>Refund them on their own, in full</strong><span className="block text-mute">What they paid online goes back through the payment service. Switch off to decide each refund yourselves from Online payments. If you turn someone down, or cancel an event, they are always refunded.</span></span></label>
           {refund.on && <Field label="Up to how many days before the event?" hint="0 means until the day the event starts."><input className="field max-w-xs" type="number" min={0} max={365} value={refund.days} onChange={(e) => setRefund({ ...refund, days: e.target.value })} /></Field>}
@@ -289,7 +289,7 @@ export function SettingsPanel({ slug, cats, reloadAll }: { slug: string; cats: F
                   <button disabled={cat.busy || c.used} title={c.used ? "Something is filed under it" : ""} onClick={() => window.confirm(`Delete “${c.name}”?`) && cat.run(() => api(`/api/fests/${slug}/finance/categories/${c.id}`, { method: "DELETE" }))} className="text-red-600 hover:underline disabled:opacity-30 disabled:no-underline">Delete</button></span></li>
             ))}</ul></div>
         ))}
-        <form onSubmit={(e) => { e.preventDefault(); cat.run(() => api(`/api/fests/${slug}/finance/categories`, { method: "POST", body: { name, kind } })).then((ok) => ok && setName("")); }} className="flex flex-wrap items-end gap-3 border-t border-black/5 pt-4">
+        <form onSubmit={(e) => { e.preventDefault(); cat.run(() => api(`/api/fests/${slug}/finance/categories`, { method: "POST", body: { name, kind } })).then((ok) => ok && setName("")); }} className="flex flex-wrap items-end gap-3 border-t border-ink/5 pt-4">
           <div className="min-w-[12rem] flex-1"><Field label="Add a category"><input className="field" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Photography" /></Field></div>
           <div className="w-40"><Field label="For"><select className="field" value={kind} onChange={(e) => setKind(e.target.value as "expense" | "income")}><option value="expense">Spending</option><option value="income">Income</option></select></Field></div>
           <Button type="submit" size="sm" disabled={cat.busy || !name.trim()}>Add</Button>

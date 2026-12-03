@@ -25,7 +25,7 @@ function Card({ title, children, note, flags = [] }: { title: string; children: 
 export function FestDetailsTab({ fest, frozen, onSaved }: { fest: FestManage; frozen: boolean; onSaved: () => void }) {
   const [f, setF] = useState({
     name: fest.name, tagline: fest.tagline ?? "", description: fest.description ?? "", start_date: fest.start_date ?? "", end_date: fest.end_date ?? "",
-    campus_address: fest.campus_address ?? "", map_url: fest.map_url ?? "", instagram_url: fest.instagram_url ?? "", website_url: fest.website_url ?? "",
+    campus_address: fest.campus_address ?? "", map_url: fest.map_url ?? "", instagram_url: fest.instagram_url ?? "", website_url: fest.website_url ?? "", promo_video_url: fest.promo_video_url ?? "",
     contact_name: fest.contact_name ?? "", contact_email: fest.contact_email ?? "", contact_phone: fest.contact_phone ?? "",
     faculty_name: fest.faculty_name ?? "", faculty_phone: fest.faculty_phone ?? "", faculty_email: fest.faculty_email ?? "",
   });
@@ -46,7 +46,7 @@ export function FestDetailsTab({ fest, frozen, onSaved }: { fest: FestManage; fr
     try {
       await api(`/api/fests/${fest.slug}`, { method: "PATCH", body: {
         name: f.name.trim(), tagline: blank(f.tagline), description: blank(f.description), start_date: tba ? null : blank(f.start_date), end_date: tba ? null : blank(f.end_date), dates_tba: tba,
-        campus_address: blank(f.campus_address), map_url: blank(f.map_url), instagram_url: blank(f.instagram_url), website_url: blank(f.website_url),
+        campus_address: blank(f.campus_address), map_url: blank(f.map_url), instagram_url: blank(f.instagram_url), website_url: blank(f.website_url), promo_video_url: blank(f.promo_video_url),
         contact_name: blank(f.contact_name), contact_email: blank(f.contact_email), contact_phone: blank(f.contact_phone),
         faculty_name: blank(f.faculty_name), faculty_phone: blank(f.faculty_phone), faculty_email: blank(f.faculty_email),
         banner_url: banner, logo_url: logo, extra_sections: sections.filter((s) => s.title.trim() && s.body.trim()),
@@ -77,6 +77,7 @@ export function FestDetailsTab({ fest, frozen, onSaved }: { fest: FestManage; fr
           <div className="grid gap-8 lg:grid-cols-[1.6fr_1fr]">
             <ImageUpload kind="banner" value={banner} onChange={(u) => { setSaved(false); setBanner(u); }} maxWidthClass="max-w-xl" />
             <ImageUpload kind="logo" label="Logo (optional)" value={logo} onChange={(u) => { setSaved(false); setLogo(u); }} maxWidthClass="max-w-[11rem]" />
+            <div className="lg:col-span-2"><Field label="Promo video (optional)" hint="A YouTube link or an MP4 file link. It plays muted at the top of your fest page and in the home page spotlight."><input className="field" type="url" value={f.promo_video_url} onChange={set("promo_video_url")} placeholder="https://youtube.com/watch?v=…" /></Field></div>
           </div>
         </Card>
 

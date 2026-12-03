@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 const tones = {
-  neutral: "bg-wash text-neutral-700",
+  neutral: "bg-wash text-ink/80",
   amber: "bg-tint text-tint-ink",
   green: "bg-mint text-emerald-800",
   red: "bg-red-100 text-red-700",
@@ -18,7 +18,7 @@ export function InfoChip({ icon, children }: { icon?: ReactNode; children: React
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-2xl bg-black/[0.06] ${className}`} />;
+  return <div className={`animate-pulse rounded-2xl bg-ink/[0.06] ${className}`} />;
 }
 
 export function EmptyState({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
@@ -49,7 +49,7 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 }
 
 export function Notice({ tone = "info", children }: { tone?: "info" | "warn" | "ok"; children: ReactNode }) {
-  const t = { info: "bg-wash text-neutral-700", warn: "bg-chip text-chip-ink", ok: "bg-mint text-emerald-800" };
+  const t = { info: "bg-wash text-ink/80", warn: "bg-chip text-chip-ink", ok: "bg-mint text-emerald-800" };
   return <div className={`rounded-2xl px-4 py-3 text-sm ${t[tone]}`}>{children}</div>;
 }
 
