@@ -26,7 +26,7 @@ function useEvent(id: number) {
 const whenOf = (e: FestEvent) => `${formatDay(e.date)}${e.time ? ` · ${formatTime(e.time)}` : ""}`;
 
 /** The QR code filling a white screen, for showing at the gate. */
-function GateQr({ value, title, onClose }: { value: string; title: string; onClose: () => void }) {
+export function GateQr({ value, title, onClose }: { value: string; title: string; onClose: () => void }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", key);
