@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { stockPhoto } from "@/lib/stock";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { QrCode, Ticket, Users } from "lucide-react";
+import type { ArtTile } from "@/lib/authArt";
+import { PosterArt } from "./Poster";
 import { useAuth } from "@/lib/auth";
 import { Button } from "./ui/Button";
 import { ErrorNote, Field, Notice } from "./ui/bits";
@@ -23,7 +24,7 @@ const PERKS = [
 /** Where someone lands after signing in when they did not arrive from a specific page. */
 const HOME: Record<string, string> = { admin: "/admin", organizer: "/dashboard" };
 
-export function AuthForm({ mode, next, expired }: { mode: "login" | "signup"; next?: string; expired?: boolean }) {
+export function AuthForm({ mode, next, expired, art = [], liveFests = 0 }: { mode: "login" | "signup"; next?: string; expired?: boolean; art?: ArtTile[]; liveFests?: number }) {
   const { user, loading, login, signup, googleSignIn } = useAuth();
   const router = useRouter();
   const [f, setF] = useState({ first_name: "", last_name: "", email: "", date_of_birth: "", password: "", confirm: "", accept_terms: false });
@@ -71,24 +72,30 @@ export function AuthForm({ mode, next, expired }: { mode: "login" | "signup"; ne
   }
 
   return (
-    <div className="wrap grid min-h-[calc(100vh-4rem)] gap-6 py-6 lg:grid-cols-2">
-      <motion.aside initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6 }} className="relative hidden min-h-[640px] overflow-hidden rounded-[2rem] bg-ink p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={stockPhoto("Music", 1400)} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover opacity-70" />
-        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/50 to-ink/20" />
-        <p className="relative text-sm font-semibold text-white/85">HiveOut</p>
-        <div className="relative">
-          <h2 className="font-display text-5xl font-semibold leading-[1.02] tracking-[-0.01em]">Your fest season starts here.</h2>
-          <ul className="mt-8 space-y-4">{PERKS.map(({ icon: Icon, text }) => <li key={text} className="flex items-center gap-3 font-medium"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 backdrop-blur"><Icon className="h-5 w-5" /></span>{text}</li>)}</ul>
+    <div className="grid min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      {/* A slow wall of what is on HiveOut right now */}
+      <aside className="relative overflow-hidden bg-ink text-white lg:sticky lg:top-16 lg:h-[calc(100svh-4rem)]">
+        <ArtWall tiles={art} />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-ink/30 lg:bg-gradient-to-tr lg:from-ink lg:via-ink/75 lg:to-ink/20" />
+        <div className="relative flex h-full flex-col justify-end px-5 pb-8 pt-40 sm:px-8 lg:p-14">
+          {liveFests > 0 && <p className="mb-4 inline-flex w-fit items-center gap-2 rounded-full bg-white/12 px-3 py-1.5 text-sm font-semibold ring-1 ring-white/25 backdrop-blur"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" /></span>{liveFests} fest{liveFests === 1 ? "" : "s"} live now</p>}
+          <h2 className="max-w-lg text-balance font-display text-4xl font-semibold leading-[1.02] sm:text-5xl lg:text-6xl">Your fest season starts here.</h2>
+          <ul className="mt-8 hidden space-y-4 lg:block">{PERKS.map(({ icon: Icon, text }) => <li key={text} className="flex items-center gap-3 font-medium"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 backdrop-blur"><Icon className="h-5 w-5" /></span>{text}</li>)}</ul>
         </div>
-      </motion.aside>
+      </aside>
 
-      <div className="flex items-center justify-center">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="w-full max-w-md py-8">
-          <h1 className="font-display text-4xl font-semibold tracking-[-0.02em]">{isSignup ? "Create your account" : "Welcome back"}</h1>
+      <div className="flex items-start justify-center px-5 py-10 sm:px-8 lg:items-center lg:py-14">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="w-full max-w-md">
+          <div role="tablist" aria-label="Sign in or create an account" className="mb-8 grid grid-cols-2 rounded-full bg-wash p-1">
+            {([["login", "Sign in"], ["signup", "Create account"]] as const).map(([m, label]) => (
+              <Link key={m} role="tab" aria-selected={mode === m} href={`/${m}${nextQuery}`} replace
+                className={`rounded-full py-2.5 text-center text-sm font-semibold transition ${mode === m ? "bg-white text-brand shadow-[var(--shadow-card)]" : "text-mute hover:text-ink"}`}>{label}</Link>
+            ))}
+          </div>
+          <h1 className="font-display text-4xl font-semibold text-ink sm:text-[2.75rem] sm:leading-[1.05]">{isSignup ? "Create your account" : "Welcome back"}</h1>
           <p className="mb-8 mt-2 text-mute">{isSignup ? "One free account for every fest on HiveOut." : "Sign in to see your passes and register for events."}</p>
           <GoogleButton onCredential={google} label={isSignup ? "signup_with" : "signin_with"} />
-          <div className="my-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-mute"><span className="h-px flex-1 bg-ink/10" />or with email<span className="h-px flex-1 bg-ink/10" /></div>
+          <div className="my-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-mute"><span className="h-px flex-1 bg-line" />or with email<span className="h-px flex-1 bg-line" /></div>
           <form onSubmit={submit} className="space-y-4">
             <ErrorNote>{error}</ErrorNote>
             {error.toLowerCase().includes("admin sign-in") && <p className="text-sm"><Link href="/admin/login" className="font-semibold underline underline-offset-4">Go to the admin sign-in</Link></p>}
@@ -111,14 +118,48 @@ export function AuthForm({ mode, next, expired }: { mode: "login" | "signup"; ne
             {isSignup && <Field label="Confirm password"><input className="field" type={showPassword ? "text" : "password"} required autoComplete="new-password" value={f.confirm} onChange={set("confirm")} /></Field>}
             {isSignup && (
               <label className="flex items-start gap-3 text-sm text-ink/80">
-                <input type="checkbox" required className="mt-0.5 h-4 w-4 accent-[#111]" checked={f.accept_terms} onChange={set("accept_terms")} />
+                <input type="checkbox" required className="mt-0.5 h-4 w-4 accent-[#26356f]" checked={f.accept_terms} onChange={set("accept_terms")} />
                 <span>I agree to HiveOut&apos;s terms of use and privacy policy.</span>
               </label>
             )}
             <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? "Please wait…" : isSignup ? "Create account" : "Sign in"}</Button>
           </form>
-          <p className="mt-6 text-center text-sm text-mute">{isSignup ? "Already have an account? " : "New to HiveOut? "}<Link href={`${isSignup ? "/login" : "/signup"}${nextQuery}`} className="font-semibold text-ink underline underline-offset-4">{isSignup ? "Sign in" : "Create an account"}</Link></p>
+          <p className="mt-6 text-center text-sm text-mute">{isSignup ? "Already have an account? " : "New to HiveOut? "}<Link href={`${isSignup ? "/login" : "/signup"}${nextQuery}`} className="font-semibold text-brand underline underline-offset-4">{isSignup ? "Sign in" : "Create an account"}</Link></p>
         </motion.div>
+      </div>
+    </div>
+  );
+}
+
+/** Three columns of fest and event pictures drifting upward (one row sliding sideways on phones). */
+function ArtWall({ tiles }: { tiles: ArtTile[] }) {
+  if (tiles.length === 0) return null;
+  // Repeat short lists so every column is full
+  const pool = Array.from({ length: Math.max(1, Math.ceil(12 / tiles.length)) }, () => tiles).flat();
+  const cols = [0, 1, 2].map((c) => pool.filter((_, i) => i % 3 === c));
+  const Tile = ({ t, className }: { t: ArtTile; className: string }) => (
+    <div className={`relative shrink-0 overflow-hidden rounded-2xl bg-brand ${className}`}>
+      <PosterArt id={t.id} title={t.title} image={t.image} category={t.category} />
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 to-transparent p-3 pt-8"><p className="truncate text-sm font-semibold">{t.title}</p></div>
+    </div>
+  );
+  return (
+    <div aria-hidden className="absolute inset-0">
+      {/* Phones: one sliding row across the top */}
+      <div className="flex overflow-hidden pt-4 lg:hidden">
+        <div className="marquee-track flex shrink-0 gap-3 pr-3" style={{ animationDuration: "50s" }}>
+          {[...pool, ...pool].map((t, i) => <Tile key={i} t={t} className="h-32 w-44" />)}
+        </div>
+      </div>
+      {/* Desktop: three tilted columns rising at different speeds */}
+      <div className="absolute -inset-x-10 -top-24 bottom-0 hidden rotate-[-4deg] grid-cols-3 gap-4 lg:grid">
+        {cols.map((col, c) => (
+          <div key={c} className="overflow-hidden">
+            <div className="rise-track flex flex-col gap-4" style={{ animationDuration: `${70 + c * 18}s`, animationDirection: c === 1 ? "reverse" : "normal" }}>
+              {[...col, ...col].map((t, i) => <Tile key={i} t={t} className="aspect-[4/5] w-full" />)}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

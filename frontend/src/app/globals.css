@@ -32,7 +32,8 @@
 
 html { scroll-behavior: smooth; accent-color: var(--color-brand); }
 body { background: var(--color-fog); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-::selection { background: rgba(38, 53, 111, 0.18); color: var(--color-ink); }
+/* Solid indigo with white text, so selections read on light pages and on dark photo bands alike */
+::selection { background: #34488f; color: #fff; }
 input, textarea { caret-color: var(--color-brand); }
 :focus-visible { outline-color: var(--color-brand); }
 .font-display { letter-spacing: -0.02em; }
@@ -74,6 +75,8 @@ input, textarea { caret-color: var(--color-brand); }
 @keyframes slide-progress { from { width: 0%; } to { width: 100%; } }
 @keyframes spot-drift { from { transform: scale(1.12) translate3d(1.5%, 1%, 0); } to { transform: scale(1.02) translate3d(0, 0, 0); } }
 .marquee-track { animation: marquee 40s linear infinite; }
+@keyframes rise { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+.rise-track { animation: rise 60s linear infinite; }
 .marquee:hover .marquee-track { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
