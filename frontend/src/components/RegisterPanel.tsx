@@ -105,7 +105,7 @@ export function RegisterPanel({ event, hasEnded }: { event: FestEvent; hasEnded:
         setMyReg(mine ?? null);
         setState(!mine ? "none" : mine.approval_status === "approved" ? "confirmed" : mine.approval_status === "pending" ? "waiting" : "rejected");
       } else if (isFest) {
-        await api<FestPass>(`/api/fests/${event.fest_slug}/my-pass`).then(() => setHasFestPass(true)).catch(() => setHasFestPass(false));
+        await api<FestPass>(`/api/fests/${event.fest_slug}/my-pass`).then((p) => setHasFestPass(p.status !== "blocked")).catch(() => setHasFestPass(false));
         setState("none");
       } else {
         const passes = await api<CityPass[]>("/api/passes/my");

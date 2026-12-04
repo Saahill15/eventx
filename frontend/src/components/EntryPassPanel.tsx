@@ -50,7 +50,9 @@ export function EntryPassPanel({ slug, name, isLive, image, dates }: { slug: str
         <ul className="space-y-2.5 text-[15px]">{["Entry to the fest with a QR code", "Register for any event", "Keep every pass in one place"].map((t) => <li key={t} className="flex items-center gap-2.5 text-ink"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-tint text-brand"><Check className="h-3 w-3" /></span>{t}</li>)}</ul>
         <div className="mt-6 space-y-3">
           <ErrorNote>{error}</ErrorNote>
-          {loading ? <div className="h-14 animate-pulse rounded-full bg-wash" /> : pass ? (
+          {loading ? <div className="h-14 animate-pulse rounded-full bg-wash" /> : pass?.status === "blocked" ? (
+            <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">Your pass for this fest is blocked, so it will not work at the gate or for events. Contact the fest team if you think this is a mistake.</p>
+          ) : pass ? (
             <Button href="/my-passes" size="lg" className="w-full"><Ticket className="h-4 w-4" />You have your pass. View it</Button>
           ) : user ? (
             <Button onClick={claim} disabled={busy} size="lg" className="w-full">{busy ? "Getting pass…" : "Get my free pass"}</Button>

@@ -31,7 +31,7 @@ export function WeekPicker({ events }: { events: FestEvent[] }) {
   return (
     <div>
       <div role="tablist" aria-label="Pick a day" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
-        <DayTab on={day === "all"} onClick={() => setDay("all")} top="All" big="Week" sub={`${events.length} events`} />
+        <DayTab on={day === "all"} onClick={() => setDay("all")} top="All" big="Week" sub={`${events.length} ${events.length === 1 ? "event" : "events"}`} />
         {days.map((k) => {
           const p = dayParts(k);
           const n = events.filter((e) => dayKey(e.date) === k).length;

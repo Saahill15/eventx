@@ -96,7 +96,7 @@ export default async function EventPage({ params }: Props) {
               <SafeImg src={fest?.banner_url} fallback={stockPhoto("Fest", 900, event.fest_id ?? undefined)} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
               <span className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/40 to-ink/10" />
               <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
-                <span className="min-w-0"><span className="block text-xs font-bold uppercase tracking-wide text-brand-soft">Part of</span><span className="block truncate font-display text-2xl font-semibold">{event.fest_name}</span>{fest?.event_count ? <span className="block text-sm text-white/75">{fest.event_count} events · see the full line-up</span> : null}</span>
+                <span className="min-w-0"><span className="block text-xs font-bold uppercase tracking-wide text-brand-soft">Part of</span><span className="block truncate font-display text-2xl font-semibold">{event.fest_name}</span>{fest?.event_count ? <span className="block text-sm text-white/75">{fest.event_count} {fest.event_count === 1 ? "event" : "events"} · see the full line-up</span> : null}</span>
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-brand transition group-hover:translate-x-0.5"><ArrowRight className="h-4 w-4" /></span>
               </span>
             </Link>

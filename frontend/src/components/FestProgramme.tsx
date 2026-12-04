@@ -69,7 +69,7 @@ export function FestProgramme({ events, startDate, daysCount, title = "Programme
                 className={`flex w-[5.5rem] shrink-0 flex-col items-center rounded-2xl px-3 py-2.5 transition ${on ? "bg-brand text-white shadow-[var(--shadow-glow)]" : "bg-white text-ink ring-1 ring-line hover:bg-tint"}`}>
                 <span className={`text-xs font-semibold uppercase ${on ? "text-white/80" : "text-mute"}`}>{dt ? `Day ${number(d)}` : "All"}</span>
                 <span className="font-display text-2xl font-semibold leading-tight">{dt ? dt.getDate() : "Days"}</span>
-                <span className={`text-[11px] font-medium ${on ? "text-white/75" : "text-mute"}`}>{dt ? dt.toLocaleDateString("en-IN", { weekday: "short", month: "short" }) : `${events.length} events`}</span>
+                <span className={`text-[11px] font-medium ${on ? "text-white/75" : "text-mute"}`}>{dt ? dt.toLocaleDateString("en-IN", { weekday: "short", month: "short" }) : `${events.length} ${events.length === 1 ? "event" : "events"}`}</span>
               </button>
             );
           })}

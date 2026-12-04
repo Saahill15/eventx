@@ -64,6 +64,12 @@ def _approved_pass(db: Session, event: models.Event, user: models.User) -> model
         .first()
     )
     if not fest_pass:
+        blocked = db.query(models.FestPass.id).filter(
+            models.FestPass.user_id == user.id, models.FestPass.fest_id == event.fest_id,
+            models.FestPass.status == models.FestPassStatusEnum.blocked,
+        ).first()
+        if blocked:
+            raise HTTPException(status_code=403, detail="Your entry pass for this fest is blocked, so you cannot register for its events. Contact the fest team.")
         raise HTTPException(status_code=400, detail="You must hold an approved entry pass for this fest before registering for events")
     return fest_pass
 
