@@ -11,6 +11,7 @@ the rankings and the awards.
 
 from typing import Dict, List, Optional, Tuple
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -38,8 +39,12 @@ def get_settings(db: Session, fest: models.Fest) -> models.CompetitionSettings:
     if not row:
         row = models.CompetitionSettings(fest_id=fest.id, starting_points=500, ranking_basis="total", public_leaderboard=False,
                                          default_placing_points=list(DEFAULT_PLACING_POINTS), default_task_points=list(DEFAULT_TASK_POINTS))
-        db.add(row)
-        db.flush()
+        # Two requests can arrive together on a fest's first visit (the tab loads settings and the leaderboard at once)
+        try:
+            with db.begin_nested():
+                db.add(row)
+        except IntegrityError:
+            row = db.query(models.CompetitionSettings).filter(models.CompetitionSettings.fest_id == fest.id).one()
     return row
 
 

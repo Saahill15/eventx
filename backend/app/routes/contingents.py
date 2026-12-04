@@ -30,6 +30,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import models, notices, schemas
@@ -55,9 +56,11 @@ def _settings(db: Session, fest: models.Fest) -> models.ContingentSettings:
     row = db.query(models.ContingentSettings).filter(models.ContingentSettings.fest_id == fest.id).first()
     if not row:
         row = models.ContingentSettings(fest_id=fest.id)
-        db.add(row)
-        db.flush()
-        db.refresh(row)
+        try:  # two first-visit requests can race to create it
+            with db.begin_nested():
+                db.add(row)
+        except IntegrityError:
+            row = db.query(models.ContingentSettings).filter(models.ContingentSettings.fest_id == fest.id).one()
     return row
 
 

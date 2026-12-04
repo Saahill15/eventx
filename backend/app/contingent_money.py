@@ -7,6 +7,7 @@ always matches the facts, and changing an entry or an allocation changes the bil
 from datetime import date
 from typing import List, Optional
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -17,8 +18,11 @@ def settings_row(db: Session, fest: models.Fest) -> models.ContingentSettings:
     row = db.query(models.ContingentSettings).filter(models.ContingentSettings.fest_id == fest.id).first()
     if not row:
         row = models.ContingentSettings(fest_id=fest.id)
-        db.add(row)
-        db.flush()
+        try:  # two first-visit requests can race to create it
+            with db.begin_nested():
+                db.add(row)
+        except IntegrityError:
+            row = db.query(models.ContingentSettings).filter(models.ContingentSettings.fest_id == fest.id).one()
     return row
 
 

@@ -10,6 +10,7 @@ is owed back to them until the committee marks it paid (which then means "reimbu
 
 from typing import Dict, List, Optional
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import contingent_money, models, schemas
@@ -28,8 +29,11 @@ def get_settings(db: Session, fest: models.Fest) -> models.FinanceSettings:
     row = db.query(models.FinanceSettings).filter(models.FinanceSettings.fest_id == fest.id).first()
     if not row:
         row = models.FinanceSettings(fest_id=fest.id, auto_approve_below_paise=0, receipt_required_above_paise=100000)
-        db.add(row)
-        db.flush()
+        try:  # two first-visit requests can race to create it
+            with db.begin_nested():
+                db.add(row)
+        except IntegrityError:
+            row = db.query(models.FinanceSettings).filter(models.FinanceSettings.fest_id == fest.id).one()
     return row
 
 

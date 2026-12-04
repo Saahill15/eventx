@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Interest } from "@/lib/types";
@@ -16,8 +17,11 @@ export function InterestsPrompt() {
   const [picked, setPicked] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const pathname = usePathname();
+  // It is about what to browse, so it waits for the public site, never over a workspace or the gate scanner
+  const working = ["/dashboard", "/admin", "/gate", "/scan"].some((p) => pathname.startsWith(p));
   // A newly promoted organiser sees their welcome first
-  const show = !!user && user.role !== "admin" && user.profile_complete && !user.interests_set && !user.organizer_welcome_pending;
+  const show = !working && !!user && user.role !== "admin" && user.profile_complete && !user.interests_set && !user.organizer_welcome_pending;
 
   useEffect(() => { if (show) api<Interest[]>("/api/users/interests/all").then(setAll).catch(() => {}); }, [show]);
   if (!show) return null;
