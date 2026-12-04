@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, CalendarDays, Clock, MapPin, Tag } from "lucide-react";
-import { getEventById, getFestBySlug, getFestEvents } from "@/lib/api";
+import { getColleges, getEventById, getFestBySlug, getFestEvents } from "@/lib/api";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbLd, eventLd, eventSummary } from "@/lib/seo";
 import { formatDay, formatLongDay, formatTime, mapsLink, priceLabel, startOfToday } from "@/lib/format";
 import { PosterArt, PosterCard, SafeImg } from "@/components/Poster";
 import { stockPhoto } from "@/lib/stock";
@@ -18,9 +20,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const e = await getEventById(id);
   if (!e) return { title: "Event not found" };
-  const when = `${formatLongDay(e.date)}${e.time ? `, ${formatTime(e.time)}` : ""}`;
-  const description = [when, e.location, e.fest_name].filter(Boolean).join(" · ");
-  return { title: e.title, description, openGraph: { title: e.title, description, type: "website" } };
+  const description = eventSummary(e);
+  const title = e.fest_name ? `${e.title} at ${e.fest_name}` : e.title;
+  return {
+    title, description,
+    alternates: { canonical: `/events/${e.id}` },
+    openGraph: { title, description, type: "website", url: `/events/${e.id}` },
+    twitter: { card: "summary_large_image", title, description },
+  };
 }
 
 export default async function EventPage({ params }: Props) {
@@ -29,6 +36,8 @@ export default async function EventPage({ params }: Props) {
   if (!event) notFound();
 
   const [festEvents, fest] = event.fest_slug ? await Promise.all([getFestEvents(event.fest_slug), getFestBySlug(event.fest_slug)]) : [null, null];
+  const college = fest ? (await getColleges())?.find((c) => c.id === fest.college_id) : null;
+  const crumbs = [{ name: "Home", path: "/" }, ...(fest ? [{ name: "College fests", path: "/fests" }, { name: fest.name, path: `/fests/${fest.slug}` }] : [{ name: "Events", path: "/events" }]), { name: event.title, path: `/events/${event.id}` }];
   const more = (festEvents ?? []).filter((e) => e.id !== event.id).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8);
   const spanDays = event.span_days ?? 1;
   const lastDay = spanDays > 1 ? new Date(new Date(event.date).getTime() + (spanDays - 1) * 86_400_000).toISOString() : event.date;
@@ -53,6 +62,7 @@ export default async function EventPage({ params }: Props) {
 
   return (
     <>
+      <JsonLd data={[eventLd(event, { fest, college }), breadcrumbLd(crumbs)]} />
       {/* The band: the event's picture blurred wide behind its poster, title and the three things people look for */}
       <section className="relative overflow-hidden bg-ink text-white">
         <div className="absolute inset-0 scale-110 opacity-60 blur-2xl"><PosterArt id={event.id} title="" image={event.image_url} category={event.category} eager /></div>

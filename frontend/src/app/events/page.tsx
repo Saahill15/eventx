@@ -4,7 +4,11 @@ import { EventExplorer } from "@/components/EventExplorer";
 import { EmptyState } from "@/components/ui/bits";
 import { PageHeader } from "@/components/ui/PageHeader";
 
-export const metadata: Metadata = { title: "Events", description: "Browse upcoming events across college fests on HiveOut." };
+export const metadata: Metadata = {
+  title: "Upcoming college fest events: competitions, workshops, concerts",
+  description: "Upcoming events at college fests across India on HiveOut: dates, venues, prices and registration, in one list you can filter by day, category and free entry.",
+  alternates: { canonical: "/events" },
+};
 export const revalidate = 30;
 
 export default async function EventsPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string; date?: string; free?: string; view?: string; when?: string }> }) {

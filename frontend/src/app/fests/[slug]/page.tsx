@@ -12,16 +12,28 @@ import { Sponsors } from "@/components/Sponsors";
 import { Leaderboard } from "@/components/Leaderboard";
 import { ShareButtons } from "@/components/ShareButtons";
 import { FadeUp, Reveal } from "@/components/motion";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbLd, faqLd, festFaq, festLd, festSummary } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 export const revalidate = 30;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const f = await getFestBySlug(slug);
-  if (!f) return { title: "Fest not found" };
-  const description = f.tagline ?? `Events, schedule and registration for ${f.name} on HiveOut.`;
-  return { title: f.name, description, openGraph: { title: f.name, description, type: "website" } };
+  const [f, events, colleges] = await Promise.all([getFestBySlug(slug), getFestEvents(slug), getColleges()]);
+  if (!f) return { title: "Fest not found", robots: { index: false } };
+  const college = colleges?.find((c) => c.id === f.college_id);
+  const description = festSummary(f, college, events);
+  const title = college ? `${f.name}, ${college.name}: events, dates and free pass` : `${f.name}: events, dates and free pass`;
+  return {
+    title, description,
+    alternates: { canonical: `/fests/${f.slug}` },
+    keywords: [f.name, `${f.name} ${new Date().getFullYear()}`, college?.name, "college fest", college?.area ? `college fests in ${college.area.split(",").pop()?.trim()}` : null].filter(Boolean) as string[],
+    openGraph: { title: f.name, description, type: "website", url: `/fests/${f.slug}` },
+    twitter: { card: "summary_large_image", title: f.name, description },
+    // A fest still being prepared is only visible to its team; keep it out of search until it is live
+    robots: f.status === "live" ? undefined : { index: false, follow: false },
+  };
 }
 
 const range = (dates: string[]) => {
@@ -41,6 +53,7 @@ export default async function FestPage({ params }: Props) {
   const declared = fest.start_date ? [fest.start_date, fest.end_date ?? fest.start_date] : [];
   const dates = range([...declared, ...(events ?? []).map((e) => e.date)]);
   const comingSoon = !dates && !!fest.dates_tba;
+  const faq = festFaq(fest, college, events);
   const venues = Array.from(new Set((events ?? []).map((e) => e.location).filter(Boolean) as string[]));
   const sections = [
     ...(updates.length > 0 ? [{ id: "updates", label: "Updates" }] : []),
@@ -49,11 +62,13 @@ export default async function FestPage({ params }: Props) {
     ...(board ? [{ id: "leaderboard", label: "Leaderboard" }] : []),
     ...(sponsors && sponsors.length > 0 ? [{ id: "sponsors", label: "Sponsors" }] : []),
     { id: "venues", label: "Venues" },
+    { id: "faq", label: "FAQ" },
     ...(fest.status === "live" ? [{ id: "pass", label: "Pass" }] : []),
   ];
 
   return (
     <>
+      {fest.status === "live" && <JsonLd data={[festLd(fest, college, events), breadcrumbLd([{ name: "Home", path: "/" }, { name: "College fests", path: "/fests" }, { name: fest.name, path: `/fests/${fest.slug}` }]), faqLd(faq)]} />}
       {/* The fest's own picture, or its promo video, fills the top of the page */}
       <section className="relative flex h-[72svh] min-h-[500px] max-h-[760px] items-end overflow-hidden bg-ink text-white">
         <HeroMedia image={fest.banner_url} video={fest.promo_video_url} />
@@ -133,6 +148,20 @@ export default async function FestPage({ params }: Props) {
           {board && <Reveal><div id="leaderboard" className="scroll-mt-36"><Leaderboard board={board} festName={fest.name} /></div></Reveal>}
 
           {sponsors && sponsors.length > 0 && <Reveal><div id="sponsors" className="scroll-mt-36"><Sponsors sponsors={sponsors} festName={fest.name} /></div></Reveal>}
+
+          <Reveal>
+            <section id="faq" className="scroll-mt-36" aria-labelledby="faq-h">
+              <h2 id="faq-h" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{fest.name}: questions and answers</h2>
+              <dl className="mt-6 divide-y divide-line rounded-[1.5rem] bg-white ring-1 ring-line">
+                {faq.map(({ q, a }) => (
+                  <div key={q} className="p-5 sm:p-6">
+                    <dt className="font-semibold text-ink">{q}</dt>
+                    <dd className="mt-1.5 leading-relaxed text-ink/75">{a}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          </Reveal>
 
           {visiting?.enabled && (
             <Reveal>

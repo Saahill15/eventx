@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
+import { SITE_SUMMARY, organizationLd, websiteLd } from "@/lib/seo";
 import { ArrowRight } from "lucide-react";
 import { getAllEvents, getColleges, getLiveFests } from "@/lib/api";
 import type { Fest, FestEvent } from "@/lib/types";
@@ -14,6 +17,11 @@ import { FestPoster } from "@/components/FestPoster";
 import { InlineSearch } from "@/components/shell/SearchPalette";
 
 export const revalidate = 30;
+export const metadata: Metadata = {
+  title: { absolute: "HiveOut: college fests in India, events and free entry passes" },
+  description: SITE_SUMMARY,
+  alternates: { canonical: "/" },
+};
 
 const short = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 const span = (dates: string[]) => {
@@ -57,6 +65,7 @@ export default async function Home() {
 
   return (
     <>
+      <JsonLd data={[organizationLd(), websiteLd()]} />
       <Spotlight items={spotlight(fests ?? [], upcoming, collegeName)} />
 
       <div className="wrap">
