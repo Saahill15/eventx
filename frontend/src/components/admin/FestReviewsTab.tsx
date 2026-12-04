@@ -53,7 +53,7 @@ function DecisionForm({ placeholder, submitLabel, busy, onSubmit, onCancel }: {
   );
 }
 
-function FestCard({ r, onDone }: { r: FestReview; onDone: () => void }) {
+export function FestCard({ r, onDone }: { r: FestReview; onDone: () => void }) {
   const [open, setOpen] = useState(r.fest.review_status === "in_review");
   const [mode, setMode] = useState<"" | "request-changes" | "reject" | "unpublish">("");
   const act = useAction(onDone);
@@ -147,7 +147,7 @@ function FestCard({ r, onDone }: { r: FestReview; onDone: () => void }) {
 }
 
 /** Admin: make another organiser this fest's director straight away (for example when the director has left). */
-function ChangeDirector({ slug, onDone }: { slug: string; onDone: () => void }) {
+export function ChangeDirector({ slug, onDone }: { slug: string; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [keep, setKeep] = useState(true);

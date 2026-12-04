@@ -1,5 +1,5 @@
-import { OverviewTab } from "@/components/admin/OverviewTab";
+import { Dashboard } from "@/components/admin/Dashboard";
 
 export default function AdminPage() {
-  return <OverviewTab />;
+  return <Dashboard />;
 }

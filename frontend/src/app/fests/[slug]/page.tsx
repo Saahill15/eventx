@@ -77,7 +77,7 @@ export default async function FestPage({ params }: Props) {
       </section>
 
       {/* A bar of the page's sections that stays under the header while you scroll */}
-      <nav aria-label="On this page" className="sticky top-16 z-30 border-b border-line bg-white/95 backdrop-blur-md">
+      <nav aria-label="On this page" className="sticky top-[var(--chrome-h)] z-30 border-b border-line bg-white/95 backdrop-blur-md">
         <div className="wrap flex h-14 items-center justify-between gap-4">
           <ul className="no-scrollbar -mx-1 flex min-w-0 items-center gap-1 overflow-x-auto">
             {sections.map((x) => <li key={x.id} className="shrink-0"><a href={`#${x.id}`} className="block rounded-full px-4 py-2 text-sm font-semibold text-mute transition hover:bg-tint hover:text-brand">{x.label}</a></li>)}

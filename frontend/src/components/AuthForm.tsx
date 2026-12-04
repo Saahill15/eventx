@@ -74,7 +74,7 @@ export function AuthForm({ mode, next, expired, art = [], liveFests = 0 }: { mod
   return (
     <div className="grid min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       {/* A slow wall of what is on HiveOut right now */}
-      <aside className="relative overflow-hidden bg-ink text-white lg:sticky lg:top-16 lg:h-[calc(100svh-4rem)]">
+      <aside className="relative overflow-hidden bg-ink text-white lg:sticky lg:top-[var(--chrome-h)] lg:h-[calc(100svh-var(--chrome-h))]">
         <ArtWall tiles={art} />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-ink/30 lg:bg-gradient-to-tr lg:from-ink lg:via-ink/75 lg:to-ink/20" />
         <div className="relative flex h-full flex-col justify-end px-5 pb-8 pt-40 sm:px-8 lg:p-14">

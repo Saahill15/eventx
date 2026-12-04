@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { Footer } from "./Footer";
+import { SiteBanner } from "./SiteBanner";
 import { TopBar } from "./TopBar";
 
 /**
@@ -13,8 +14,9 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   if (pathname.startsWith("/admin") || pathname.startsWith("/dashboard")) return <div className="workspace">{children}</div>;
   return (
     <>
+      <SiteBanner />
       <TopBar />
-      <main className="pt-16">{children}</main>
+      <main className="pt-[var(--chrome-h)]">{children}</main>
       <Footer />
     </>
   );

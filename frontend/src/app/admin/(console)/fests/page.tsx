@@ -1,5 +1,5 @@
-import { FestReviewsTab } from "@/components/admin/FestReviewsTab";
+import { AdminFests } from "@/components/admin/AdminFests";
 
 export default function Page() {
-  return <FestReviewsTab />;
+  return <AdminFests />;
 }

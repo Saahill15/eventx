@@ -5,8 +5,10 @@ import { X } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { AdminCollege, AdminUser, AdminUserDetail } from "@/lib/types";
+import { rupee, stamp, type AdminUserActivity, type AdminUserRow } from "@/lib/admin";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorNote, Pill, Skeleton } from "@/components/ui/bits";
+import { Pager, Segmented, Tag, usePaged, useAsk } from "./kit";
 import { useAction, useCounts } from "./shared";
 
 type RoleFilter = "all" | "user" | "organizer" | "admin";
@@ -184,18 +186,62 @@ function ProfileForm({ detail, colleges, busy, onSaved, run }: { detail: AdminUs
   );
 }
 
-type TabId = "profile" | "security" | "student" | "access" | "teams";
+type TabId = "profile" | "activity" | "security" | "student" | "access" | "teams" | "actions";
 const TABS: { id: TabId; label: string }[] = [
   { id: "profile", label: "Profile" },
+  { id: "activity", label: "Activity" },
   { id: "security", label: "Sign-in and security" },
   { id: "student", label: "Student" },
   { id: "access", label: "Access" },
   { id: "teams", label: "Fest teams" },
+  { id: "actions", label: "Message and data" },
 ];
+
+/** Passes, registrations, payments, visiting colleges and notices for one account, and what admins did to it. */
+function ActivityPanel({ userId }: { userId: number }) {
+  const [a, setA] = useState<AdminUserActivity | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => { api<AdminUserActivity>(`/api/admin/users/${userId}/activity`).then(setA).catch((e) => setError(e instanceof Error ? e.message : "Could not load activity.")); }, [userId]);
+  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (!a) return <Skeleton className="h-40" />;
+  const Block = ({ title, empty, children, count }: { title: string; empty: string; count: number; children: React.ReactNode }) => (
+    <div>
+      <p className="mb-2 text-[12px] font-medium text-mute">{title} <span className="tabular-nums">{count}</span></p>
+      {count === 0 ? <p className="text-[14px] text-mute">{empty}</p> : <ul className="divide-y divide-[var(--ws-border)] rounded-lg border border-[var(--ws-border)] text-[13px]">{children}</ul>}
+    </div>
+  );
+  return (
+    <div className="space-y-5">
+      <Block title="Entry passes" empty="No passes." count={a.passes.length}>
+        {a.passes.map((p) => <li key={p.id} className="flex flex-wrap justify-between gap-2 p-3"><span className="font-medium">{p.fest_name}</span><span className="flex gap-1.5">{p.status === "blocked" && <Tag tone="red">Blocked</Tag>}{p.checked_in ? <Tag tone="blue">Scanned in</Tag> : <Tag>Not scanned</Tag>}</span></li>)}
+      </Block>
+      <Block title="Registrations" empty="No event registrations." count={a.registrations.length}>
+        {a.registrations.map((r) => <li key={r.id} className="flex flex-wrap justify-between gap-2 p-3"><span><span className="font-medium">{r.event_title}</span> <span className="text-mute">· {r.fest_name}</span></span><span className="flex gap-1.5"><Tag tone={r.approval_status === "approved" ? "green" : r.approval_status === "pending" ? "amber" : "red"}>{r.approval_status}</Tag>{r.awaiting_payment && <Tag tone="amber">Owes {rupee(r.amount_due)}</Tag>}</span></li>)}
+      </Block>
+      <Block title="Payments" empty="No payments." count={a.payments.length}>
+        {a.payments.map((p) => <li key={p.id} className="flex flex-wrap justify-between gap-2 p-3"><span>{p.description ?? p.purpose} <span className="font-mono text-mute">{p.order_id}</span></span><span>{rupee(p.amount)} · {p.status}{p.refunded ? ` · ${rupee(p.refunded)} refunded` : ""}</span></li>)}
+      </Block>
+      {a.contingents.length > 0 && (
+        <Block title="Visiting colleges they lead" empty="" count={a.contingents.length}>
+          {a.contingents.map((c) => <li key={c.id} className="flex justify-between gap-2 p-3"><span>{c.college_name} · {c.fest_name}</span><Tag>{c.status}</Tag></li>)}
+        </Block>
+      )}
+      <Block title="Latest notices" empty="No notices." count={a.notices.length}>
+        {a.notices.slice(0, 10).map((n) => <li key={n.id} className="flex justify-between gap-2 p-3"><span className={n.read ? "" : "font-medium"}>{n.title}</span><span className="shrink-0 text-mute">{stamp(n.created_at)}</span></li>)}
+      </Block>
+      {a.admin_actions.length > 0 && (
+        <Block title="What admins changed" empty="" count={a.admin_actions.length}>
+          {a.admin_actions.map((x) => <li key={x.id} className="flex justify-between gap-2 p-3"><span>{x.summary} <span className="text-mute">· {x.admin?.name ?? "HiveOut"}</span></span><span className="shrink-0 text-mute">{stamp(x.created_at)}</span></li>)}
+        </Block>
+      )}
+    </div>
+  );
+}
 
 /** Everything about one account. Each change saves at once and then refreshes the list. */
 function UserPanel({ user, colleges, isMe, onClose, onDone }: { user: AdminUser; colleges: AdminCollege[]; isMe: boolean; onClose: () => void; onDone: () => void }) {
   const act = useAction(onDone);
+  const [dialog, ask] = useAsk(() => { loadDetail(); onDone(); });
   const [form, setForm] = useState<"" | "promote" | "colleges">("");
   const [detail, setDetail] = useState<AdminUserDetail | null>(null);
   const [detailError, setDetailError] = useState("");
@@ -223,6 +269,7 @@ function UserPanel({ user, colleges, isMe, onClose, onDone }: { user: AdminUser;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/25 p-4" onClick={onClose}>
+      {dialog}
       <aside role="dialog" aria-modal="true" aria-label={`Details for ${user.name}`} onClick={(e) => e.stopPropagation()} className="flex h-[min(640px,88vh)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-pop)]">
         <header className="flex items-start justify-between gap-4 px-6 py-5">
           <div className="flex min-w-0 items-center gap-4">
@@ -332,6 +379,15 @@ function UserPanel({ user, colleges, isMe, onClose, onDone }: { user: AdminUser;
                   {detail.student.latest_reject_reason && <div className="sm:col-span-2"><Row label="Reason given">{detail.student.latest_reject_reason}</Row></div>}
                 </div>
               )}
+              {!isAdmin && (
+                <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--ws-border)] pt-5">
+                  <Button size="sm" variant={detail.student.verified ? "outline" : "amber"} onClick={() => ask({ title: detail.student.verified ? "Renew their student status for a year?" : `Make ${user.name} a verified student?`, body: "For when you have checked their student ID yourself. It lasts a year. They are told.", confirm: detail.student.verified ? "Renew" : "Verify",
+                    run: () => api(`/api/admin/users/${user.id}/student`, { method: "POST", body: { verified: true } }) })}>{detail.student.verified ? "Renew for a year" : "Verify as a student"}</Button>
+                  {detail.student.verified && <Button size="sm" variant="outline" onClick={() => ask({ title: "Remove their student status?", body: "Student prices and student-only events stop working for them. They are told and can verify again.", confirm: "Remove", danger: true,
+                    input: { label: "Reason they will see", max: 300, optional: true },
+                    run: (note) => api(`/api/admin/users/${user.id}/student`, { method: "POST", body: { verified: false, note: note || null } }) })}>Remove student status</Button>}
+                </div>
+              )}
             </Section>
 
             <Section title="Role and organiser access" show={tab === "access"}>
@@ -351,7 +407,20 @@ function UserPanel({ user, colleges, isMe, onClose, onDone }: { user: AdminUser;
                   <Button size="sm" variant="outline" disabled={act.busy} onClick={() => window.confirm(`Remove organiser access from ${user.name}?`) && post(`/api/admin/users/${user.id}/role`, { role: "user" })}>Remove organiser</Button>
                 </div>
               )}
-              {isAdmin && <p className="text-[14px] text-mute">Admin accounts keep their access and are not changed from this page.</p>}
+              {isAdmin && !isMe && (
+                <div className="flex items-center justify-between gap-4">
+                  <p className="text-[14px]">Admin</p>
+                  <Button size="sm" variant="outline" onClick={() => ask({ title: `Take admin access from ${user.name}?`, body: "They become a member and are signed out. There must always be at least one admin.", confirm: "Remove admin", danger: true,
+                    run: () => api(`/api/admin/users/${user.id}/admin`, { method: "POST", body: { admin: false } }) })}>Remove admin access</Button>
+                </div>
+              )}
+              {!isAdmin && !isMe && (
+                <div className="mt-5 flex items-center justify-between gap-4 border-t border-[var(--ws-border)] pt-5">
+                  <div><p className="text-[14px] font-medium">Make an admin</p><p className="text-[13px] text-mute">Full control of HiveOut. Only for people on the HiveOut team. They cannot be on a fest team.</p></div>
+                  <Button size="sm" variant="outline" onClick={() => ask({ title: `Make ${user.name} an admin?`, body: "They get full control of HiveOut, including everyone's data and money. They are signed out and sign in again with admin access.", confirm: "Make admin", danger: true,
+                    run: () => api(`/api/admin/users/${user.id}/admin`, { method: "POST", body: { admin: true } }) })}>Make admin</Button>
+                </div>
+              )}
               {isOrganiser && (
                 <div className="mt-4 space-y-5">
                   <div>
@@ -387,6 +456,37 @@ function UserPanel({ user, colleges, isMe, onClose, onDone }: { user: AdminUser;
                 </ul>
               )}
             </Section>
+
+            <Section title="Activity" show={tab === "activity"}>
+              <ActivityPanel userId={user.id} />
+            </Section>
+
+            <Section title="Message and data" show={tab === "actions"}>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div><p className="text-[14px] font-medium">Send a message</p><p className="text-[13px] text-mute">Shows under their bell and comes by email.</p></div>
+                  <Button size="sm" variant="outline" onClick={() => ask({ title: `Message ${user.name}`, confirm: "Send",
+                    input: { label: "Message", min: 2, max: 500, type: "textarea", placeholder: "Write what they need to know." },
+                    extra: { label: "Title", placeholder: "A message from HiveOut" },
+                    run: (body, _c, title) => api(`/api/admin/users/${user.id}/message`, { method: "POST", body: { title: title || "A message from HiveOut", body, email: true } }) })}>Write</Button>
+                </div>
+                {detail.email && !isMe && (
+                  <div className="flex items-center justify-between gap-4">
+                    <div><p className="text-[14px] font-medium">Send a password link</p><p className="text-[13px] text-mute">Emails them a link to choose a new password. You never see the link.</p></div>
+                    <Button size="sm" variant="outline" disabled={!user.is_active} onClick={() => ask({ title: `Email ${user.name} a password link?`, body: `It goes to ${detail.email} and works for a short while.`, confirm: "Send link",
+                      run: () => api(`/api/admin/users/${user.id}/reset-link`, { method: "POST" }) })}>Send link</Button>
+                  </div>
+                )}
+                {!isAdmin && !isMe && (
+                  <div className="flex items-center justify-between gap-4 rounded-lg border border-red-200 bg-red-50/50 p-4">
+                    <div><p className="text-[14px] font-medium text-red-800">Delete personal data</p><p className="text-[13px] text-red-800/80">When they ask to be forgotten. Their name, email, phone and sign-ins are erased and the account is closed. Fest records stay as "Deleted user".</p></div>
+                    <Button size="sm" variant="outline" onClick={() => ask({ title: `Delete ${user.name}'s personal data?`, body: "This cannot be undone.", confirm: "Delete for good", danger: true,
+                      input: { label: `Type their email (${detail.email ?? "none"}) to confirm`, min: 3, max: 255, type: "email" },
+                      run: (confirm) => api(`/api/admin/users/${user.id}/anonymise`, { method: "POST", body: { confirm } }) })}>Delete</Button>
+                  </div>
+                )}
+              </div>
+            </Section>
           </>
         )}
 
@@ -410,26 +510,19 @@ function AccessCell({ u }: { u: AdminUser }) {
 export function UsersTab() {
   const { user } = useAuth();
   const counts = useCounts();
-  const [people, setPeople] = useState<AdminUser[] | null>(null);
   const [colleges, setColleges] = useState<AdminCollege[]>([]);
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<RoleFilter>("all");
-  const [error, setError] = useState("");
+  const [state, setState] = useState<"all" | "active" | "suspended">("all");
+  const [student, setStudent] = useState<"all" | "yes" | "no">("all");
   const [selected, setSelected] = useState<AdminUser | null>(null);
-
-  const load = useCallback(() => {
-    const params = new URLSearchParams({ q: query.trim() });
-    if (role !== "all") params.set("role", role);
-    api<AdminUser[]>(`/api/admin/users?${params}`)
-      .then((rows) => {
-        setPeople(rows); setError("");
-        // Keep the open panel in step with the list after each change
-        setSelected((cur) => (cur ? rows.find((r) => r.id === cur.id) ?? cur : cur));
-      })
-      .catch((e) => { setError(e instanceof Error ? e.message : "Could not load users."); setPeople([]); });
-  }, [query, role]);
+  const list = usePaged<AdminUserRow>("/api/admin/users-list", { q: query.trim(), role, state, student });
+  const people = list.data?.items ?? null;
+  const error = list.error;
+  const load = list.reload;
+  // Keep the open panel in step with the list after each change
+  useEffect(() => { if (people) setSelected((cur) => (cur ? people.find((r) => r.id === cur.id) ?? cur : cur)); }, [people]);
   useEffect(() => { api<AdminCollege[]>("/api/admin/colleges").then(setColleges).catch(() => {}); }, []);
-  useEffect(() => { const t = setTimeout(load, query ? 250 : 0); return () => clearTimeout(t); }, [load, query]);
 
   const total = counts ? counts.members + counts.organizers + counts.admins : null;
   const filters = FILTERS.map((f) => ({
@@ -448,7 +541,11 @@ export function UsersTab() {
             </button>
           ))}
         </div>
-        <input className="field h-10 lg:w-80" placeholder="Search name or email" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search users" />
+        <input className="field h-10 lg:w-80" placeholder="Search name, email or phone" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search users" />
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <Segmented label="Account state" value={state} onChange={setState} options={[{ id: "all", label: "Any state" }, { id: "active", label: "Active" }, { id: "suspended", label: "Suspended" }]} />
+        <Segmented label="Student" value={student} onChange={setStudent} options={[{ id: "all", label: "Anyone" }, { id: "yes", label: "Verified students" }, { id: "no", label: "Not verified" }]} />
       </div>
 
       <ErrorNote>{error}</ErrorNote>
@@ -485,10 +582,10 @@ export function UsersTab() {
                     <td className="px-5 py-3.5"><Pill tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Pill></td>
                     <td className="px-5 py-3.5"><AccessCell u={u} /></td>
                     <td className="max-w-[220px] px-5 py-3.5 text-[13px]">{u.role === "organizer" ? (names ? <span className="line-clamp-2">{names}</span> : <span className="text-mute">None</span>) : <span className="text-mute">—</span>}</td>
-                    <td className="px-5 py-3.5">{u.is_active ? <span className="text-[13px] text-mute">Active</span> : <Pill tone="red">Suspended</Pill>}</td>
+                    <td className="px-5 py-3.5"><div className="flex flex-wrap gap-1.5">{u.is_active ? <span className="text-[13px] text-mute">Active</span> : <Pill tone="red">Suspended</Pill>}{u.student_verified && <Tag tone="green">Student</Tag>}</div></td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-[13px] text-mute">{day(u.created_at)}</td>
                     <td className="px-5 py-3.5 text-right">
-                      {u.role === "admin" || isMe ? null : <Button size="sm" variant="outline" onClick={() => setSelected(u)}>Manage</Button>}
+                      {isMe ? null : <Button size="sm" variant="outline" onClick={() => setSelected(u)}>Manage</Button>}
                     </td>
                   </tr>
                 );
@@ -515,7 +612,7 @@ export function UsersTab() {
                     <AccessCell u={u} />
                     {!u.is_active && <Pill tone="red">Suspended</Pill>}
                   </div>
-                  {u.role !== "admin" && !isMe && <Button size="sm" variant="outline" className="w-full" onClick={() => setSelected(u)}>Manage</Button>}
+                  {!isMe && <Button size="sm" variant="outline" className="w-full" onClick={() => setSelected(u)}>Manage</Button>}
                 </li>
               );
             })}
@@ -523,7 +620,7 @@ export function UsersTab() {
         </div>
       )}
 
-      {people && people.length === 50 && <p className="text-center text-[13px] text-mute">Showing the 50 most recent. Search to narrow down.</p>}
+      {list.data && <Pager page={list.page} perPage={list.perPage} total={list.data.total} onPage={list.setPage} />}
 
       {selected && (
         <UserPanel user={selected} colleges={colleges} isMe={selected.id === user?.id} onClose={() => setSelected(null)} onDone={load} />

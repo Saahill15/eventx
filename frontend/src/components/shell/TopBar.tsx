@@ -73,7 +73,7 @@ export function TopBar() {
 
   return (
     <>
-      <header className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300 ${clear ? "border-transparent bg-gradient-to-b from-ink/50 to-transparent" : "border-line bg-white/95 backdrop-blur-md"}`}>
+      <header style={{ top: "var(--banner-h)" }} className={`fixed inset-x-0 z-50 border-b transition-colors duration-300 ${clear ? "border-transparent bg-gradient-to-b from-ink/50 to-transparent" : "border-line bg-white/95 backdrop-blur-md"}`}>
         <div className="wrap relative flex h-16 items-center justify-between gap-3">
           <div className="flex items-center gap-6">
           <Link href="/" aria-label="HiveOut home" className="flex h-10 shrink-0 items-center rounded-lg transition hover:opacity-85">

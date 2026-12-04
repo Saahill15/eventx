@@ -132,7 +132,7 @@ input, textarea { caret-color: var(--color-brand); }
 /* ── Sidebar ── */
 .sb { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 20px; height: 100svh; padding: 16px 12px; background: #f5f6fa; border-right: 1px solid rgba(22,28,56,.08); }
 .sb-brand { padding: 6px 10px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; color: #121732; }
-.sb nav { display: grid; gap: 14px; overflow-y: auto; }
+.sb nav { display: grid; align-content: start; gap: 14px; min-height: 0; overflow-y: auto; padding-bottom: 12px; }
 .sb-group { display: grid; gap: 2px; }
 .sb-head { display: flex; align-items: center; justify-content: space-between; }
 .sb-label { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: #3a4166; cursor: pointer; text-align: left; }
@@ -167,3 +167,6 @@ input, textarea { caret-color: var(--color-brand); }
   body { background: #fff !important; }
   @page { size: A4 landscape; margin: 10mm; }
 }
+
+/* The site banner sets --banner-h while it shows; the fixed top bar and anything sticky sit below it */
+:root { --banner-h: 0px; --chrome-h: calc(4rem + var(--banner-h)); }
