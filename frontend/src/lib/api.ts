@@ -124,9 +124,10 @@ export async function openFile(path: string): Promise<void> {
 export const mediaSrc = (url: string | null | undefined): string | null => (url ? (url.startsWith("/api/media/") ? `${API_URL}${url}` : url) : null);
 
 /** Send a file (multipart) to a protected endpoint and read the JSON answer. */
-export async function postFile<T>(path: string, file: File): Promise<T> {
+export async function postFile<T>(path: string, file: File, fields: Record<string, string> = {}): Promise<T> {
   const token = window.localStorage.getItem("token");
   const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
   form.append("file", file);
   let res: Response;
   try {

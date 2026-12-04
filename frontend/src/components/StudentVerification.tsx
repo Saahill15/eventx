@@ -1,12 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, postFile } from "@/lib/api";
 import type { College, StudentStatus } from "@/lib/types";
 import { Button } from "./ui/Button";
 import { ErrorNote, Field, Notice, Pill, Skeleton } from "./ui/bits";
 
-/** Verify as a student with a college email and a six-digit code. Needed to join a fest team or book student prices. */
+const DOCS = [
+  { id: "id_card", label: "College ID card" },
+  { id: "fee_receipt", label: "Fee receipt for this year" },
+  { id: "enrollment_form", label: "Enrolment or bonafide letter" },
+  { id: "other", label: "Something else from the college" },
+];
+const MAX_MB = 5;
+
+/**
+ * Verify as a student with a college email and a six-digit code, or, without a college email, by uploading a college
+ * document for the HiveOut team to check. Needed to join a fest team or book student prices.
+ */
 export function StudentVerification() {
   const [status, setStatus] = useState<StudentStatus | null>(null);
   const [colleges, setColleges] = useState<College[]>([]);
@@ -18,6 +29,25 @@ export function StudentVerification() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [mode, setMode] = useState<"email" | "proof">("email");
+  const [docCollege, setDocCollege] = useState<number | "">("");
+  const [docType, setDocType] = useState("id_card");
+  const [file, setFile] = useState<File | null>(null);
+
+  const sendProof = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!file || docCollege === "") return;
+    if (file.size > MAX_MB * 1024 * 1024) { setError(`That file is too large. The limit is ${MAX_MB} MB.`); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const next = await postFile<StudentStatus>("/api/users/me/student/proof", file, { college_id: String(docCollege), document_type: docType });
+      setStatus(next); setFile(null);
+      setNotice("Thanks. The HiveOut team will check your document, usually within a day, and tell you under the bell.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not upload the document.");
+    }
+    setBusy(false);
+  };
 
   const load = useCallback(() => {
     api<StudentStatus>("/api/users/me/student").then(setStatus).catch((e) => setError(e instanceof Error ? e.message : "Could not load your student status."));
@@ -66,14 +96,39 @@ export function StudentVerification() {
         <h2 className="font-display text-2xl font-semibold text-ink">Student status</h2>
         {status.verified ? <Pill tone="green">Verified until {until}</Pill> : <Pill tone="amber">Not verified</Pill>}
       </div>
-      <p className="text-sm text-mute">Verified students can join fest teams and book student prices. Use your college email; the code proves you can read it.</p>
+      <p className="text-sm text-mute">Verified students can join fest teams and book student prices. Use your college email, or upload a college document if you do not have one.</p>
       <ErrorNote>{error}</ErrorNote>
       {notice && <Notice tone="ok">{notice}</Notice>}
       {status.last_rejection && !status.verified && <Notice tone="warn">Your last check was not approved: {status.last_rejection}</Notice>}
 
       {status.verified && !status.can_verify && <p className="text-sm text-mute">You can renew your verification in the last few weeks before it ends.</p>}
 
-      {status.can_verify && (sentTo || status.pending?.method === "email") ? (
+      {status.pending?.method === "proof" ? (
+        <Notice tone="info">Your document ({DOCS.find((d) => d.id === status.pending?.document_type)?.label ?? "college document"}) is waiting for review, sent {new Date(status.pending.created_at.endsWith("Z") || status.pending.created_at.includes("+") ? status.pending.created_at : `${status.pending.created_at}Z`).toLocaleDateString(undefined, { day: "numeric", month: "short" })}. We will tell you as soon as it is checked.</Notice>
+      ) : status.can_verify && mode === "proof" ? (
+        <form onSubmit={sendProof} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Your college">
+              <select className="field" required value={docCollege} onChange={(e) => setDocCollege(e.target.value ? Number(e.target.value) : "")}>
+                <option value="">Choose a college</option>
+                {colleges.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </Field>
+            <Field label="What are you uploading?">
+              <select className="field" value={docType} onChange={(e) => setDocType(e.target.value)}>
+                {DOCS.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+              </select>
+            </Field>
+          </div>
+          <Field label="The document" hint={`A clear photo (JPEG or PNG) or a PDF, up to ${MAX_MB} MB. Your name, college and the current year should be readable. Only the HiveOut team sees it.`}>
+            <input className="field file:mr-3 file:rounded-full file:border-0 file:bg-tint file:px-4 file:py-1.5 file:text-sm file:font-semibold file:text-brand" type="file" required accept="image/jpeg,image/png,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={busy || !file || docCollege === ""}>{busy ? "Uploading…" : "Send for review"}</Button>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => { setMode("email"); setError(""); }}>Use my college email instead</Button>
+          </div>
+        </form>
+      ) : status.can_verify && (sentTo || status.pending?.method === "email") ? (
         <form onSubmit={confirmCode} className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <Field label="6-digit code" hint={`Sent to ${sentTo || status.pending?.email || "your college email"}`}>
             <input className="field" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="123456" />
@@ -97,6 +152,7 @@ export function StudentVerification() {
             </Field>
           )}
           <div><Button type="submit" disabled={busy || !email.trim()}>{busy ? "Sending…" : "Send code"}</Button></div>
+          <p className="text-sm text-mute sm:col-span-2">No college email? <button type="button" className="font-semibold text-brand underline underline-offset-4" onClick={() => { setMode("proof"); setError(""); setNeedCollege(false); }}>Upload your college ID instead</button></p>
         </form>
       ) : null}
     </section>
