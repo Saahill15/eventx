@@ -24,7 +24,7 @@ eventx/
 │       │                 committee dashboard, admin
 │       ├── components/   UI pieces (cards, panels) plus committee/ and admin/ screens
 │       └── lib/          API client, auth, formatting, share-card images
-├── docs/                 user flow and brand material
+├── docs/                 user flow, organiser guide and brand material
 └── render.yaml           Render Blueprint for both services
 ```
 
@@ -67,9 +67,17 @@ The schema is managed with Alembic (`backend/migrations`). The API upgrades the 
 - `ALLOWED_ORIGINS` lists the frontend URLs allowed to call the API.
 - No default accounts exist. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters) to create the first admin on startup.
 - `ORGANIZER_<FEST>_EMAIL` / `_PASSWORD` optionally create an owner for each seeded fest.
+- `BREVO_API_KEY` and `MAIL_FROM_EMAIL` turn on email. Without them every notification still appears under the bell, and mail is printed in the server log.
+- `CASHFREE_APP_ID` and `CASHFREE_SECRET_KEY` (with `CASHFREE_ENV`) turn on online payments and refunds.
+- `GOOGLE_CLIENT_ID` turns on Google sign-in.
+- `REMINDERS=off` stops the day-before event reminders.
+
+Admins can see which of these are working, and pause sign-ups, fest submissions or payments, under Admin > Settings and health.
 
 ## Known limitations
 
-- Paid events do not take payment: registering for one marks it as paid. Connect a payment provider before charging anyone.
+- Without Cashfree keys, paid registrations are confirmed without taking payment. Set the keys before charging anyone.
 - The gate page (`/gate?fest=<slug>`) works without internet only on an https address (or localhost) and in the built site (`npm run build && npm start`), not in `npm run dev`. Download the pass list on each phone beforehand. Two phones that are both offline cannot know about each other: the clash is reported when they send their entries.
+- An event must start and end on the same day's clock (an end time after midnight is refused); use a multi-day event instead.
+- Organiser access is given by an admin; colleges cannot sign themselves up yet.
 - SQLite on Render needs a paid disk; use Postgres for real data.
