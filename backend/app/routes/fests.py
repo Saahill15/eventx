@@ -8,7 +8,7 @@ from app import models, schemas
 from app.auth.dependencies import get_current_user, get_optional_user
 from app.permissions import can_host_fests, can_view_fest, fest_hosting_switched_off
 from app.fest_review import fest_checklist_items, fest_missing
-from app import alerts, committee, notices
+from app import alerts, committee, notices, site
 
 router = APIRouter()
 
@@ -326,6 +326,8 @@ def submit_fest(
         raise HTTPException(status_code=400, detail="This fest is already waiting for review.")
     if fest.review_status == "approved":
         raise HTTPException(status_code=400, detail="This fest is already approved.")
+    if current_user.role != models.RoleEnum.admin:
+        site.require_open(db, "fest_submissions_open")
 
     events = db.query(models.Event).filter(models.Event.fest_id == fest.id).all()
     missing = fest_missing(fest, events)

@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app import alerts, models, schemas
+from app import admin_log, alerts, models, schemas
 from app.auth.dependencies import get_current_user, require_admin
 from app.database import get_db
 from app.permissions import can_host_fests, is_fest_staff
@@ -162,7 +162,7 @@ def decline_offer(transfer_id: int, db: Session = Depends(get_db), user: models.
 
 
 @router.post("/admin/fests/{slug}/owner")
-def admin_set_director(slug: str, data: schemas.AdminOwnerChange, db: Session = Depends(get_db), _=Depends(require_admin)):
+def admin_set_director(slug: str, data: schemas.AdminOwnerChange, db: Session = Depends(get_db), admin: models.User = Depends(require_admin)):
     """Make an organiser the fest's director straight away. Any open offer is withdrawn."""
     fest = _fest(db, slug)
     target = _check_new_director(db, fest, _find_user(db, data.email))
@@ -171,5 +171,6 @@ def admin_set_director(slug: str, data: schemas.AdminOwnerChange, db: Session = 
         t.status, t.decided_at = "cancelled", datetime.utcnow()
     _hand_over(db, fest, target, data.keep_previous_owner)
     alerts.made_director(db, fest, target.id)
+    admin_log.record(db, admin, "fest.director", "fest", fest.slug, f"Made {target.name} the director of {fest.name}", {"user_id": target.id, "kept_previous": data.keep_previous_owner})
     db.commit()
     return {"message": f"{target.name} now runs {fest.name}"}

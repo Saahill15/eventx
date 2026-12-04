@@ -5,7 +5,7 @@ from app import models  # noqa: F401  (registers the tables with Base.metadata)
 from app import dev_mode, reminders
 from app.migrate import run_migrations
 from app.seed import seed
-from app.routes import auth, users, events, passes, admin, committees, colleges, fests, entry_passes, fest_events, gate, student, media, event_questions, announcements, short_links, transfers, event_import, invites, dev_switch, fest_teams, fest_tasks, fest_meetings, fest_schedule, contingents, fest_sponsors, dashboard, competition, cl_meets, contingent_entries, accommodation, contingent_fees, finance, ticketing, waitlist, certificates, shifts, payments, inbox
+from app.routes import auth, users, events, passes, admin, committees, colleges, fests, entry_passes, fest_events, gate, student, media, event_questions, announcements, short_links, transfers, event_import, invites, dev_switch, fest_teams, fest_tasks, fest_meetings, fest_schedule, contingents, fest_sponsors, dashboard, competition, cl_meets, contingent_entries, accommodation, contingent_fees, finance, ticketing, waitlist, certificates, shifts, payments, inbox, admin_console
 
 IS_PRODUCTION = os.getenv("APP_ENV", "development") == "production"
 
@@ -46,6 +46,8 @@ app.include_router(users.router,         prefix="/api/users",       tags=["Users
 app.include_router(events.router,        prefix="/api/events",      tags=["Events"])
 app.include_router(passes.router,        prefix="/api/passes",      tags=["Passes"])
 app.include_router(admin.router,         prefix="/api/admin",       tags=["Admin"])
+app.include_router(admin_console.router, prefix="/api/admin",       tags=["Admin console"])
+app.include_router(admin_console.public_router, prefix="/api",      tags=["Site"])
 app.include_router(committees.router,    prefix="/api/events",      tags=["Committees"])
 app.include_router(colleges.router,      prefix="/api/colleges",    tags=["Colleges"])
 app.include_router(fests.router,         prefix="/api/fests",       tags=["Fests"])

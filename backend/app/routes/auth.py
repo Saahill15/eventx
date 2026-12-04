@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from passlib.context import CryptContext
 from app.passwords import BCRYPT_ROUNDS
 from app.database import get_db
-from app import models, notices, schemas
+from app import models, notices, schemas, site
 from app.auth.dependencies import get_current_user
 from app.auth import google
 from app.auth.sessions import start_session, revoke_user_sessions
@@ -69,6 +69,7 @@ def _find_user_by_email(db: Session, email: str):
 def signup(data: schemas.SignupEmail, request: Request, db: Session = Depends(get_db)):
     if _find_user_by_email(db, data.email):
         raise HTTPException(status_code=400, detail="Email already registered")
+    site.require_open(db, "signups_open")
     user = models.User(
         name=f"{data.first_name} {data.last_name}",
         first_name=data.first_name,
@@ -314,6 +315,7 @@ def google_sign_in(data: schemas.GoogleSignIn, request: Request, db: Session = D
 
     notice = None
     if user is None:
+        site.require_open(db, "signups_open")
         first = (claims.get("given_name") or "").strip()[:100] or email.split("@")[0][:100]
         last = (claims.get("family_name") or "").strip()[:100]
         user = models.User(

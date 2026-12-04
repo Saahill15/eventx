@@ -19,7 +19,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from app import cashfree, contingent_money, models, payments, schemas
+from app import cashfree, contingent_money, models, payments, schemas, site
 from app.auth.dependencies import get_current_user
 from app.database import get_db
 from app.money import rupees, to_paise
@@ -61,6 +61,7 @@ def pay_for_registration(registration_id: int, data: Optional[schemas.CheckoutIn
     reg = db.get(models.EventRegistration, registration_id)
     if not reg or not reg.fest_pass or reg.fest_pass.user_id != user.id:
         raise HTTPException(status_code=404, detail="Registration not found")
+    site.require_open(db, "payments_open")
     payments.release_expired(db, reg.event)
     reg = db.get(models.EventRegistration, registration_id)
     if reg is None:
@@ -82,6 +83,7 @@ def pay_fees(contingent_id: int, data: Optional[schemas.FeeCheckoutIn] = None, d
     c = db.get(models.Contingent, contingent_id)
     if not c or not _role(c, user):
         raise HTTPException(status_code=404, detail="Contingent not found")
+    site.require_open(db, "payments_open")
     fest = db.get(models.Fest, c.fest_id)
     st = contingent_money.statement(db, fest, c)
     owed = to_paise(st.balance)

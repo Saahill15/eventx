@@ -4,7 +4,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 from datetime import datetime
 from app.database import get_db
-from app import alerts, models, schemas
+from app import admin_log, alerts, models, schemas
 from app.auth.dependencies import require_admin
 from app.auth.sessions import revoke_user_sessions
 from app.routes.student import verify_user
@@ -137,6 +137,7 @@ def update_user_profile(user_id: int, data: schemas.AdminProfileUpdate, db: Sess
             user.college_id = value
         else:
             setattr(user, field, value)
+    admin_log.record(db, admin, "user.edit_profile", "user", user.id, f"Edited the profile of {user.name}", {"fields": sorted(updates)})
     db.commit()
     return user_detail(user.id, db, admin)
 
@@ -182,6 +183,9 @@ def set_user_active(
         alerts.account_suspended(db, user, True)
     if not data.is_active:
         revoke_user_sessions(db, user.id)
+    if changed:
+        admin_log.record(db, admin, "user.reactivate" if data.is_active else "user.suspend", "user", user.id,
+                         f"{'Switched back on' if data.is_active else 'Suspended'} {user.name}")
     db.commit()
     db.refresh(user)
     return user
@@ -239,6 +243,9 @@ def set_user_role(
     if new_role == models.RoleEnum.organizer and user.role != models.RoleEnum.organizer:
         user.organizer_welcome_pending = True  # shown once, the next time they open the site
     alerts.role_changed(db, user, new_role.value, user.role.value if user.role else "user")
+    admin_log.record(db, admin, "user.role", "user", user.id, f"Set {user.name} to {new_role.value}",
+                     {"from": user.role.value if user.role else None, "to": new_role.value, "can_host_fests": data.can_host_fests,
+                      "can_host_city_events": data.can_host_city_events, "college_ids": data.college_ids})
     user.role = new_role
     if new_role == models.RoleEnum.user:
         revoke_user_sessions(db, user.id)  # losing access takes effect at once. Gaining it needs no new sign-in: the role is read on every request
@@ -256,6 +263,7 @@ def sign_out_user(user_id: int, db: Session = Depends(get_db), admin: models.Use
     if user.role == models.RoleEnum.admin and user.id != admin.id:
         raise HTTPException(status_code=400, detail="Admin accounts cannot be managed here")
     ended = revoke_user_sessions(db, user.id)
+    admin_log.record(db, admin, "user.sign_out", "user", user.id, f"Signed {user.name} out everywhere ({ended} session{'s' if ended != 1 else ''})")
     db.commit()
     return {"message": "Signed out", "sessions_ended": ended}
 
@@ -265,7 +273,7 @@ def set_organizer_permissions(
     user_id: int,
     data: schemas.PermissionChange,
     db: Session = Depends(get_db),
-    _=Depends(require_admin),
+    admin: models.User = Depends(require_admin),
 ):
     """Switch fest hosting and city events on or off for one organiser. Each one is independent."""
     user = db.query(models.User).filter(models.User.id == user_id).first()
@@ -273,13 +281,15 @@ def set_organizer_permissions(
         raise HTTPException(status_code=404, detail="Organiser not found")
     user.can_host_fests = data.can_host_fests
     user.can_host_city_events = data.can_host_city_events
+    admin_log.record(db, admin, "user.permissions", "user", user.id, f"Changed what {user.name} may host",
+                     {"can_host_fests": data.can_host_fests, "can_host_city_events": data.can_host_city_events})
     db.commit()
     db.refresh(user)
     return user
 
 
 @router.put("/users/{user_id}/colleges", response_model=schemas.AdminUserOut)
-def set_organizer_colleges(user_id: int, data: schemas.CollegeAssignment, db: Session = Depends(get_db), _=Depends(require_admin)):
+def set_organizer_colleges(user_id: int, data: schemas.CollegeAssignment, db: Session = Depends(get_db), admin: models.User = Depends(require_admin)):
     """Change which colleges an existing organiser may list fests for."""
     user = db.query(models.User).filter(models.User.id == user_id).first()
     if not user or user.role != models.RoleEnum.organizer:
@@ -289,6 +299,7 @@ def set_organizer_colleges(user_id: int, data: schemas.CollegeAssignment, db: Se
     db.flush()
     for c in colleges:
         user.organizer_colleges.append(models.OrganizerCollege(college_id=c.id))
+    admin_log.record(db, admin, "user.colleges", "user", user.id, f"Changed the colleges {user.name} can list fests for", {"college_ids": data.college_ids})
     db.commit()
     db.refresh(user)
     return user
@@ -362,6 +373,7 @@ def approve_fest(slug: str, data: Optional[schemas.ReviewNote] = None, db: Sessi
     if missing:
         raise HTTPException(status_code=400, detail={"message": "The fest is incomplete", "missing": missing})
     alerts.fest_reviewed(db, fest, "approved", fest.review_note)
+    admin_log.record(db, admin, "fest.approve", "fest", fest.slug, f"Approved {fest.name}")
     db.commit()
     db.refresh(fest)
     return _review_view(db, fest)
@@ -372,6 +384,7 @@ def request_fest_changes(slug: str, data: schemas.ReviewDecision, db: Session = 
     """Send it back to the organiser: a note saying what to fix, and/or notes on the specific fields that need changing."""
     fest = _decide_fest(db, slug, admin, "changes_requested", data.note, data.fields)
     alerts.fest_reviewed(db, fest, "changes_requested", data.note)
+    admin_log.record(db, admin, "fest.request_changes", "fest", fest.slug, f"Asked {fest.name} for changes", {"note": data.note})
     db.commit()
     db.refresh(fest)
     return _review_view(db, fest)
@@ -382,6 +395,7 @@ def reject_fest(slug: str, data: schemas.ReviewDecision, db: Session = Depends(g
     """Decline the fest. The organiser sees the reason (and any flagged fields) and may fix things and submit again."""
     fest = _decide_fest(db, slug, admin, "rejected", data.note, data.fields)
     alerts.fest_reviewed(db, fest, "rejected", data.note)
+    admin_log.record(db, admin, "fest.reject", "fest", fest.slug, f"Turned down {fest.name}", {"note": data.note})
     db.commit()
     db.refresh(fest)
     return _review_view(db, fest)
@@ -402,17 +416,19 @@ def unpublish_fest(slug: str, data: schemas.ReviewDecision, db: Session = Depend
     fest.reviewed_by = admin.id
     fest.reviewed_at = datetime.utcnow()
     alerts.fest_reviewed(db, fest, "unpublished", data.note)
+    admin_log.record(db, admin, "fest.unpublish", "fest", fest.slug, f"Took {fest.name} offline", {"note": data.note})
     db.commit()
     db.refresh(fest)
     return _review_view(db, fest)
 
 
 @router.delete("/short-links/{name}")
-def release_short_link(name: str, db: Session = Depends(get_db), _=Depends(require_admin)):
+def release_short_link(name: str, db: Session = Depends(get_db), admin: models.User = Depends(require_admin)):
     """Take a short name away from whoever holds it, for example one that turns out to be misleading."""
     n = db.query(models.ShortLink).filter(models.ShortLink.name == name.strip().lower()).delete()
     if not n:
         raise HTTPException(status_code=404, detail="No one holds that name")
+    admin_log.record(db, admin, "short_link.release", "short_link", name.strip().lower(), f"Released the short name {name.strip().lower()}")
     db.commit()
     return {"message": "Released"}
 
@@ -422,22 +438,24 @@ def get_pending_events(db: Session = Depends(get_db), _=Depends(require_admin)):
     return db.query(models.Event).filter(models.Event.status == "pending").all()
 
 @router.post("/events/{event_id}/approve")
-def approve_event(event_id: int, db: Session = Depends(get_db), _=Depends(require_admin)):
+def approve_event(event_id: int, db: Session = Depends(get_db), admin: models.User = Depends(require_admin)):
     event = db.query(models.Event).filter(models.Event.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
     event.status = models.StatusEnum.approved
     event.reject_reason = None
+    admin_log.record(db, admin, "event.approve", "event", event.id, f"Approved the event {event.title}")
     db.commit()
     return {"message": "Event approved"}
 
 @router.post("/events/{event_id}/reject")
-def reject_event(event_id: int, data: Optional[schemas.EventRejection] = None, db: Session = Depends(get_db), _=Depends(require_admin)):
+def reject_event(event_id: int, data: Optional[schemas.EventRejection] = None, db: Session = Depends(get_db), admin: models.User = Depends(require_admin)):
     event = db.query(models.Event).filter(models.Event.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
     event.status = models.StatusEnum.rejected
     event.reject_reason = data.reason if data else None
+    admin_log.record(db, admin, "event.reject", "event", event.id, f"Turned down the event {event.title}", {"reason": event.reject_reason})
     db.commit()
     return {"message": "Event rejected"}
 
@@ -497,6 +515,7 @@ def approve_verification(verification_id: int, db: Session = Depends(get_db), ad
     v.status = models.VerificationStatusEnum.approved
     verify_user(db, v.user, v.college_id)
     alerts.student_decided(db, v.user_id, True, until=v.user.student_verified_until)
+    admin_log.record(db, admin, "student.approve", "user", v.user_id, f"Approved the student proof of {v.user.name if v.user else 'a user'}")
     db.commit()
     db.refresh(v)
     return _review_row(v)
@@ -508,6 +527,7 @@ def reject_verification(verification_id: int, data: schemas.RejectVerification, 
     v.status = models.VerificationStatusEnum.rejected
     v.reject_reason = data.reason
     alerts.student_decided(db, v.user_id, False, reason=data.reason)
+    admin_log.record(db, admin, "student.reject", "user", v.user_id, f"Rejected the student proof of {v.user.name if v.user else 'a user'}", {"reason": data.reason})
     db.commit()
     db.refresh(v)
     return _review_row(v)

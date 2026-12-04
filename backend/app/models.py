@@ -815,6 +815,30 @@ class AccountNotice(Base):
     invite = relationship("FestInvite")
 
 
+class AdminAction(Base):
+    """One thing an admin did in the console, kept so every change to someone else's account, fest or money can be traced."""
+    __tablename__ = "admin_actions"
+    id          = Column(Integer, primary_key=True, index=True)
+    admin_id    = Column(Integer, ForeignKey("users.id", name="fk_admin_actions_admin"), nullable=True)
+    action      = Column(String(60), nullable=False)        # e.g. user.suspend, fest.force_live, payment.refund
+    target_type = Column(String(30), nullable=True)         # user | fest | event | pass | registration | payment | ...
+    target_id   = Column(String(60), nullable=True)
+    summary     = Column(String(300), nullable=False)
+    detail      = Column(JSON, nullable=True)
+    created_at  = Column(DateTime, nullable=False, index=True)
+
+    admin = relationship("User", foreign_keys=[admin_id])
+
+
+class SiteSetting(Base):
+    """A site-wide switch set by an admin: the banner over every page, or pausing signups, fest submissions or payments."""
+    __tablename__ = "site_settings"
+    key        = Column(String(40), primary_key=True)
+    value      = Column(JSON, nullable=True)
+    updated_at = Column(DateTime, nullable=True)
+    updated_by = Column(Integer, nullable=True)
+
+
 class Department(Base):
     __tablename__ = "departments"
     id           = Column(Integer, primary_key=True, index=True)
