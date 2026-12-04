@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app import models, schemas
+from app import alerts, models, schemas
 from app.auth.dependencies import get_current_user, require_admin
 from app.database import get_db
 from app.permissions import can_host_fests, is_fest_staff
@@ -98,6 +98,7 @@ def offer_fest(slug: str, data: schemas.TransferCreate, db: Session = Depends(ge
         old.status, old.decided_at = "cancelled", datetime.utcnow()
     transfer = models.FestTransfer(fest_id=fest.id, from_user_id=user.id, to_user_id=target.id, keep_previous_owner=data.keep_me, created_at=datetime.utcnow())
     db.add(transfer)
+    alerts.transfer_offered(db, fest, target.id, user)
     db.commit()
     db.refresh(transfer)
     return _out(transfer)
@@ -144,6 +145,7 @@ def _answer(transfer_id: int, accept: bool, db: Session, user: models.User) -> s
             raise HTTPException(status_code=400, detail="The person who offered this fest no longer runs it")
         _hand_over(db, t.fest, user, t.keep_previous_owner)
     t.status, t.decided_at = ("accepted" if accept else "declined"), datetime.utcnow()
+    alerts.transfer_answered(db, t.fest, t.from_user_id, user, accept)
     db.commit()
     db.refresh(t)
     return _out(t)
@@ -168,5 +170,6 @@ def admin_set_director(slug: str, data: schemas.AdminOwnerChange, db: Session = 
     if t:
         t.status, t.decided_at = "cancelled", datetime.utcnow()
     _hand_over(db, fest, target, data.keep_previous_owner)
+    alerts.made_director(db, fest, target.id)
     db.commit()
     return {"message": f"{target.name} now runs {fest.name}"}

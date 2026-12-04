@@ -366,7 +366,7 @@ def request_spend(slug: str, data: schemas.ExpenseIn, db: Session = Depends(get_
     if e.status == "pending":
         for uid in _staff_ids(db, fest):
             if uid != user.id:
-                notices.notify(db, uid, "finance", f"Spend request: {data.title}", f"{user.name} asked to spend {_inr(amount)} on {data.title} ({fest.name}). Decide it under Finance.")
+                notices.notify(db, uid, "finance", f"Spend request: {data.title}", f"{user.name} asked to spend {_inr(amount)} on {data.title} ({fest.name}). Decide it under Finance.", link=notices.manage_link(fest, "finance"))
     db.commit()
     db.refresh(e)
     return fin.expense_out(e)
@@ -419,7 +419,7 @@ def change_expense(slug: str, expense_id: int, data: schemas.ExpenseUpdate, db: 
 def _decide(db: Session, fest: models.Fest, e: models.Expense, user, new_status: str, note: Optional[str]) -> None:
     e.status, e.decided_by_id, e.decided_at, e.decision_note = new_status, user.id, datetime.utcnow(), note or None
     verb = "approved" if new_status == "approved" else "not approved"
-    notices.notify(db, e.requested_by_id, "finance", f"Your spend request was {verb}", f"“{e.title}” ({_inr(e.amount_paise)}) was {verb}." + (f" Note: {note}" if note else ""))
+    notices.notify(db, e.requested_by_id, "finance", f"Your spend request was {verb}", f"“{e.title}” ({_inr(e.amount_paise)}) was {verb}." + (f" Note: {note}" if note else ""), link=notices.manage_link(fest, "finance"))
 
 
 @router.post("/{slug}/finance/expenses/{expense_id}/approve", response_model=schemas.ExpenseOut)
@@ -458,7 +458,7 @@ def pay(slug: str, expense_id: int, data: schemas.ExpensePay = schemas.ExpensePa
         raise HTTPException(status_code=400, detail="Only an approved request can be marked paid")
     e.status, e.paid_on, e.paid_note = "paid", data.paid_on or date.today(), data.note or None
     if e.paid_by_member_id:
-        notices.notify(db, e.requested_by_id, "finance", "You have been paid back", f"“{e.title}” ({_inr(e.amount_paise)}) was marked as reimbursed.")
+        notices.notify(db, e.requested_by_id, "finance", "You have been paid back", f"“{e.title}” ({_inr(e.amount_paise)}) was marked as reimbursed.", link=notices.manage_link(fest, "finance"))
     db.commit()
     db.refresh(e)
     return fin.expense_out(e)

@@ -10,6 +10,16 @@ import { inr } from "@/lib/format";
 import { Button } from "./ui/Button";
 import { ErrorNote, Skeleton } from "./ui/bits";
 
+// One check per order at a time, even when React runs the effect twice (development) or the page is opened again
+const inFlight = new Map<string, Promise<PaymentResult>>();
+function verifyOnce(orderId: string): Promise<PaymentResult> {
+  const running = inFlight.get(orderId);
+  if (running) return running;
+  const p = api<PaymentResult>(`/api/payments/orders/${encodeURIComponent(orderId)}/verify`, { method: "POST" }).finally(() => inFlight.delete(orderId));
+  inFlight.set(orderId, p);
+  return p;
+}
+
 /** Where the payment page sends people back to. We ask the server (which asks the gateway) what became of the order, a few times if it is still settling. */
 export function PaymentReturn() {
   const orderId = useSearchParams().get("order_id");
@@ -21,7 +31,7 @@ export function PaymentReturn() {
     let stop = false;
     const check = async (n: number) => {
       try {
-        const res = await api<PaymentResult>(`/api/payments/orders/${encodeURIComponent(orderId)}/verify`, { method: "POST" });
+        const res = await verifyOnce(orderId);
         if (stop) return;
         setR(res); setTries(n);
         if (res.status === "created" && n < 6) window.setTimeout(() => check(n + 1), 3000);

@@ -42,6 +42,8 @@ def change_password(data: schemas.PasswordChange, db: Session = Depends(get_db),
         raise HTTPException(status_code=400, detail="Current password is incorrect")
     current_user.hashed_password = pwd.hash(data.new_password)
     revoke_user_sessions(db, current_user.id, except_sid=current_user.current_sid)  # other devices must sign in again
+    from app.routes.auth import password_changed
+    password_changed(db, current_user)
     db.commit()
     return {"message": "Password changed"}
 

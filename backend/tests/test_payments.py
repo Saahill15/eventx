@@ -448,3 +448,45 @@ class TestFeesOnline(Services):
         c = self.pay().json(); gateway.pay(c["order_id"]); client.post(f"/api/payments/orders/{c['order_id']}/verify", headers=auth(self.cl))
         body = client.get(f"/api/fests/{SLUG}/payments", headers=auth(self.owner)).json()
         assert body["collected"] == 1000 and body["payments"][0]["purpose"] == "contingent_fee"
+
+
+class TestConfirmingTwiceAtOnce(Pay):
+    """The return page and the gateway's webhook ask about the same order at the same moment. A good payment must never be refunded."""
+
+    def test_a_stale_second_confirmation_does_not_refund_a_first_payment(self, gateway):
+        from app import payments as pay_mod
+        r = self.registered()
+        c = self.checkout(r["id"]).json()
+        gateway.pay(c["order_id"])
+        # Request B reads the payment before request A has applied it
+        b = TestingSessionLocal()
+        stale = b.query(models.Payment).filter(models.Payment.order_id == c["order_id"]).one()
+        assert stale.applied_at is None
+        # Request A (the return page) confirms it and commits
+        assert self.verify(c["order_id"]).json()["status"] == "paid"
+        # Request B (the webhook) now confirms it too, from what it read earlier
+        pay_mod.sync(b, stale)
+        b.commit(); b.close()
+        assert gateway.refunds == []
+        assert not any("Refund" in t for t in money_events("student@test.com"))
+        mine = [x for x in client.get("/api/fest-events/my-registrations", headers=auth(self.student)).json() if x["id"] == r["id"]]
+        assert mine[0]["payment_status"] == "paid"
+
+    def test_asking_again_and_again_changes_nothing(self, gateway):
+        r, c = self.pay_up(gateway)
+        for _ in range(3):
+            assert self.verify(c["order_id"]).json()["status"] == "paid"
+        assert gateway.refunds == []
+        assert money_events("student@test.com").count(f"Payment received: {self.event['title']}") == 1
+
+    def test_a_true_second_payment_for_the_same_seat_is_refunded(self, gateway):
+        r, first = self.pay_up(gateway)
+        # A second order for the same seat, paid in another tab: the seat was already paid by the first one
+        db = TestingSessionLocal()
+        p1 = db.query(models.Payment).filter(models.Payment.order_id == first["order_id"]).one()
+        dup = models.Payment(order_id="hvdup0001", fest_id=p1.fest_id, user_id=p1.user_id, purpose="registration", event_id=p1.event_id,
+                             registration_id=p1.registration_id, description=p1.description, amount_paise=p1.amount_paise, status="created")
+        db.add(dup); db.commit(); db.close()
+        gateway.orders["hvdup0001"] = {"status": "PAID"}
+        assert self.verify("hvdup0001").json()["status"] == "paid"
+        assert [x[2] for x in gateway.refunds] == [500]

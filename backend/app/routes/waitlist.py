@@ -160,7 +160,7 @@ def remove(slug: str, entry_id: int, reason: Optional[str] = Query(default=None,
     if e.status != "waiting":
         raise HTTPException(status_code=400, detail="This person is no longer waiting")
     e.status, e.note = "removed", (reason or "").strip() or None
-    notices.notify(db, e.user_id, "waitlist", f"You were taken off the waiting list for {e.event.title}", "The committee removed you from the waiting list." + (f" Reason: {e.note}" if e.note else ""))
+    notices.notify(db, e.user_id, "waitlist", f"You were taken off the waiting list for {e.event.title}", "The committee removed you from the waiting list." + (f" Reason: {e.note}" if e.note else ""), link=f"/events/{e.event_id}")
     db.commit()
     db.refresh(e)
     return _row(db, e)

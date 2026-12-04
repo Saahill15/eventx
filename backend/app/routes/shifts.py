@@ -93,7 +93,7 @@ def _tell(db: Session, fest: models.Fest, s: models.Shift, user_ids: List[int], 
     where = f" at {s.location}" if s.location else ""
     for uid in dict.fromkeys(user_ids):
         if uid != skip:
-            notices.notify(db, uid, "shift", f"{headline}: {s.title}"[:120], f"{fest.name}: {roster.when_text(s)}{where}."[:500])
+            notices.notify(db, uid, "shift", f"{headline}: {s.title}"[:120], f"{fest.name}: {roster.when_text(s)}{where}."[:500], link=notices.manage_link(fest, "shifts"))
 
 
 def _put_on(db: Session, s: models.Shift, member: models.FestMember) -> None:
@@ -287,7 +287,7 @@ def leave(slug: str, shift_id: int, db: Session = Depends(get_db), user: models.
     s.assignments.remove(a)
     for staff in db.query(models.FestMember).filter(models.FestMember.fest_id == fest.id, models.FestMember.role == models.FestMemberRoleEnum.owner).all():
         if staff.user_id != user.id:
-            notices.notify(db, staff.user_id, "shift", f"{user.name} left a duty: {s.title}"[:120], f"{fest.name}: {roster.when_text(s)} now needs {s.needed - s.filled} more."[:500])
+            notices.notify(db, staff.user_id, "shift", f"{user.name} left a duty: {s.title}"[:120], f"{fest.name}: {roster.when_text(s)} now needs {s.needed - s.filled} more."[:500], link=notices.manage_link(fest, "shifts"))
     db.commit()
     db.refresh(s)
     return _out(s, me, datetime.now())

@@ -245,7 +245,7 @@ def register(slug: str, data: schemas.ContingentCreate, db: Session = Depends(ge
     db.flush()
     for uid in _staff_ids(db, fest):
         if uid != user.id:
-            notices.notify(db, uid, "contingent", f"New {s.term.lower()}: {c.college_name}"[:120], f"{user.name} registered {c.college_name} for {fest.name}."[:500])
+            notices.notify(db, uid, "contingent", f"New {s.term.lower()}: {c.college_name}"[:120], f"{user.name} registered {c.college_name} for {fest.name}."[:500], link=notices.manage_link(fest, "colleges"))
     db.commit()
     db.refresh(c)
     return _detail(db, fest, c, user)
@@ -323,7 +323,7 @@ def _decide(db: Session, slug: str, contingent_id: int, user, outcome: str, note
     term = _term(db, fest)
     verdict = "approved" if outcome == "approved" else "not approved"
     body = f"Your {term} for {fest.name} was {verdict}." + (f" {note}" if note else "")
-    notices.notify(db, c.leader_user_id, "contingent", f"{c.college_name}: {verdict}"[:120], body[:500])
+    notices.notify(db, c.leader_user_id, "contingent", f"{c.college_name}: {verdict}"[:120], body[:500], link=notices.contingent_link(fest))
     db.commit()
     db.refresh(c)
     return _detail(db, fest, c, user)
@@ -364,7 +364,7 @@ def assign(slug: str, contingent_id: int, data: schemas.ContingentAssign, db: Se
             if value:
                 told.append(f"{label} {value}")
     if told:
-        notices.notify(db, c.leader_user_id, "contingent", f"{c.college_name}: {' and '.join(told)}"[:120], f"The committee gave your {_term(db, fest)} for {fest.name}: {', '.join(told)}."[:500])
+        notices.notify(db, c.leader_user_id, "contingent", f"{c.college_name}: {' and '.join(told)}"[:120], f"The committee gave your {_term(db, fest)} for {fest.name}: {', '.join(told)}."[:500], link=notices.contingent_link(fest))
     db.commit()
     db.refresh(c)
     return _detail(db, fest, c, user)
@@ -380,7 +380,7 @@ def withdraw(slug: str, contingent_id: int, db: Session = Depends(get_db), user:
     c.status, c.code, c.name, c.decided_at = "withdrawn", None, None, datetime.utcnow()  # the code and name go back to the pool
     if role == "leader":
         for uid in _staff_ids(db, fest):
-            notices.notify(db, uid, "contingent", f"{c.college_name} withdrew"[:120], f"{user.name} withdrew {c.college_name} from {fest.name}."[:500])
+            notices.notify(db, uid, "contingent", f"{c.college_name} withdrew"[:120], f"{user.name} withdrew {c.college_name} from {fest.name}."[:500], link=notices.manage_link(fest, "colleges"))
     db.commit()
     db.refresh(c)
     return _detail(db, fest, c, user)
@@ -415,7 +415,7 @@ def add_assistant(slug: str, contingent_id: int, data: schemas.ContingentAssista
     if _in_fest(db, fest, person.id):
         raise HTTPException(status_code=400, detail=f"They already lead or help a {s.term.lower()} at this fest")
     c.assistants.append(models.ContingentAssistant(user_id=person.id))
-    notices.notify(db, person.id, "contingent", f"You are {s.assistant_term.lower()} for {c.college_name}"[:120], f"{user.name} added you to help run the {c.college_name} {s.term.lower()} at {fest.name}."[:500])
+    notices.notify(db, person.id, "contingent", f"You are {s.assistant_term.lower()} for {c.college_name}"[:120], f"{user.name} added you to help run the {c.college_name} {s.term.lower()} at {fest.name}."[:500], link=notices.contingent_link(fest))
     db.commit()
     db.refresh(c)
     return _detail(db, fest, c, user)

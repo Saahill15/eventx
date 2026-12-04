@@ -142,7 +142,7 @@ def record_payment(slug: str, contingent_id: int, data: schemas.FeePaymentIn, db
     c = _contingent(db, fest, contingent_id)
     db.add(models.FeePayment(fest_id=fest.id, contingent_id=c.id, amount_paise=to_paise(data.amount), received_on=data.received_on or date.today(), method=data.method or None,
                              reference=data.reference or None, note=data.note or None, recorded_by_id=user.id))
-    notices.notify(db, c.leader_user_id, "contingent", "We received your payment", f"The committee recorded a payment of ₹{data.amount:,.2f} from {money.label(c)}.")
+    notices.notify(db, c.leader_user_id, "contingent", "We received your payment", f"The committee recorded a payment of ₹{data.amount:,.2f} from {money.label(c)}.", link=notices.contingent_link(fest))
     db.commit()
     return money.statement(db, fest, c)
 

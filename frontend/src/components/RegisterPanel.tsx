@@ -188,7 +188,24 @@ export function RegisterPanel({ event, hasEnded }: { event: FestEvent; hasEnded:
   if (state === "confirmed") return done(<CheckCircle2 className="h-5 w-5 text-emerald-600" />, "You are registered", undefined, needsRegistration);
   if (state === "waiting") return done(<Clock className="h-5 w-5 text-chip-ink" />, "Request sent", "The organisers will confirm your spot. It will show here once approved.", needsRegistration);
   if (state === "rejected") return done(<XCircle className="h-5 w-5 text-red-600" />, "Not approved", "The organisers could not confirm this registration.");
-  if (isFest && !needsRegistration && hasFestPass) return done(<Ticket className="h-5 w-5 text-chip-ink" />, "Entry included", "No registration needed. Your fest pass gets you in.");
+  // An event nobody registers for: holding the fest pass does not make you "in" it, it only means you can walk in. Say so plainly,
+  // in a neutral note rather than the green "registered" card, so nobody thinks they signed up for it.
+  if (isFest && !needsRegistration) {
+    return (
+      <div className="space-y-3 rounded-2xl bg-wash p-4">
+        <p className="flex items-center gap-2 font-semibold"><Ticket className="h-5 w-5 text-chip-ink" />No registration needed</p>
+        <p className="text-sm text-mute">
+          {hasFestPass
+            ? `Just turn up. Show your ${event.fest_name ?? "fest"} entry pass at the gate${event.registration_limit ? "; entry is first come, first served" : ""}.`
+            : `Anyone with a ${event.fest_name ?? "fest"} entry pass can walk in. The pass is free.`}
+        </p>
+        <ErrorNote>{error}</ErrorNote>
+        {hasFestPass
+          ? <Link href="/my-passes" className="inline-block text-sm font-semibold underline underline-offset-4">Show my entry pass</Link>
+          : <Button size="md" className="w-full" disabled={busy} onClick={() => run(getPass)}><Ticket className="h-4 w-4" />{busy ? "Getting your pass…" : "Get the free entry pass"}</Button>}
+      </div>
+    );
+  }
 
   if (regNote) return notice(`${regNote}.`);
   if (closed) return notice(event.registration_mode !== "closed" && event.registration_deadline ? `Registration closed on ${formatLongDay(`${event.registration_deadline}T00:00:00`)}.` : "Registration is closed.");

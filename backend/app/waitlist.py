@@ -33,7 +33,7 @@ def is_full(db: Session, event: models.Event) -> bool:
 
 def _drop(db: Session, entry: models.WaitlistEntry, event: models.Event, reason: str) -> None:
     entry.status, entry.note = "removed", reason
-    notices.notify(db, entry.user_id, "waitlist", f"We could not give you a seat in {event.title}", f"A seat opened up, but it could not be given to you: {reason}.")
+    notices.notify(db, entry.user_id, "waitlist", f"We could not give you a seat in {event.title}", f"A seat opened up, but it could not be given to you: {reason}.", link=f"/events/{event.id}")
 
 
 def promote_one(db: Session, event: models.Event, entry: models.WaitlistEntry) -> bool:
@@ -81,7 +81,7 @@ def promote_one(db: Session, event: models.Event, entry: models.WaitlistEntry) -
         body = f"A seat opened up in {event.title} and it is yours. " + ("The organisers will confirm it." if waiting_approval else "You are registered.")
     if team:
         body += f" Your team code is {team.code}: share it with the others."
-    notices.notify(db, user.id, "waitlist", f"You are in: {event.title}", body)
+    notices.notify(db, user.id, "waitlist", f"You are in: {event.title}", body, link=f"/events/{event.id}")
     return True
 
 

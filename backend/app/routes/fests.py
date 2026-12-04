@@ -8,7 +8,7 @@ from app import models, schemas
 from app.auth.dependencies import get_current_user, get_optional_user
 from app.permissions import can_host_fests, can_view_fest, fest_hosting_switched_off
 from app.fest_review import fest_checklist_items, fest_missing
-from app import committee, notices
+from app import alerts, committee, notices
 
 router = APIRouter()
 
@@ -336,6 +336,7 @@ def submit_fest(
     fest.review_note = None
     fest.review_fields = None
     fest.submitted_at = datetime.utcnow()
+    alerts.fest_submitted(db, fest, current_user)
     db.commit()
     db.refresh(fest)
     return schemas.SubmitOut(fest=fest, missing=[])
@@ -519,12 +520,10 @@ def add_fest_member(
         db, target_id, "fest_invite",
         title=f"Invitation to join {fest.name}",
         body=f"{current_user.name} has invited you to join the team as {notices.ROLE_NAMES.get(role.value, role.value)}{notices.position_phrase(team.name if team else None, payload.team_role if team else None, payload.title)}. Accept or decline below. Joining needs a verified student status.",
-        invite_id=invite.id,
+        invite_id=invite.id, link="/notifications", action="See the invitation",
     )
     db.commit()
     db.refresh(invite)
-    if target.email:
-        notices.send_invite_email(target.email, target.name, fest.name, role.value, current_user.name)
     return notices.invite_out(invite)
 
 

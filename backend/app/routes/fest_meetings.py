@@ -73,7 +73,7 @@ def _tell(db: Session, fest: models.Fest, meeting: models.FestMeeting, members: 
     for member in members:
         if member.user_id == skip_user_id:
             continue
-        notices.notify(db, member.user_id, "meeting", f"{headline}: {meeting.title}"[:120], f"{fest.name}: {_when(meeting.starts_at)}{where}."[:500])
+        notices.notify(db, member.user_id, "meeting", f"{headline}: {meeting.title}"[:120], f"{fest.name}: {_when(meeting.starts_at)}{where}."[:500], link=notices.manage_link(fest, "meetings"))
 
 
 @router.get("/{slug}/meetings", response_model=List[schemas.MeetingOut])

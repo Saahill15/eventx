@@ -224,7 +224,7 @@ def withdraw_entry(slug: str, entry_id: int, reason: Optional[str] = Query(defau
         e.status = "withdrawn"
     else:
         e.status, e.note = "removed", (reason or "").strip() or None
-        notices.notify(db, e.contingent.leader_user_id, "contingent", f"Your entry in {e.event.title} was removed", f"The committee removed {money.label(e.contingent)}'s entry in {e.event.title}." + (f" Reason: {e.note}" if e.note else ""))
+        notices.notify(db, e.contingent.leader_user_id, "contingent", f"Your entry in {e.event.title} was removed", f"The committee removed {money.label(e.contingent)}'s entry in {e.event.title}." + (f" Reason: {e.note}" if e.note else ""), link=notices.contingent_link(fest))
     db.commit()
     db.refresh(e)
     return _entry_out(db, e, True)

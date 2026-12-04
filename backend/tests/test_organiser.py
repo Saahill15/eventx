@@ -30,8 +30,7 @@ def event_payload(fest_id, **kw):
 @pytest.fixture
 def mails(monkeypatch):
     sent = []
-    monkeypatch.setattr(ann_routes, "send_email", lambda to, subject, text: sent.append((to, subject, text)))
-    monkeypatch.setattr(ann_routes, "SessionLocal", TestingSessionLocal)
+    monkeypatch.setattr(ann_routes, "send_email", lambda to, subject, text, html=None: sent.append((to, subject, text)))
     return sent
 
 
@@ -485,10 +484,9 @@ class TestAnnouncements(Setup):
         assert codes[:10] == [201] * 10 and codes[10] == 429
 
     def test_email_failures_are_counted_not_fatal(self, monkeypatch):
-        def boom(to, subject, text):
+        def boom(to, subject, text, html=None):
             raise mailer.MailFailed()
         monkeypatch.setattr(ann_routes, "send_email", boom)
-        monkeypatch.setattr(ann_routes, "SessionLocal", TestingSessionLocal)
         r = self.post(send_email=True)
         assert r.status_code == 201
         row = client.get("/api/fests/fest-one/announcements").json()[0]

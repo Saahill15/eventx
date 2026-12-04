@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from passlib.context import CryptContext
 from app.passwords import BCRYPT_ROUNDS
 from app.database import get_db
-from app import models, schemas
+from app import models, notices, schemas
 from app.auth.dependencies import get_current_user
 from app.auth import google
 from app.auth.sessions import start_session, revoke_user_sessions
@@ -80,9 +80,25 @@ def signup(data: schemas.SignupEmail, request: Request, db: Session = Depends(ge
         terms_accepted_at=datetime.utcnow(),
     )
     db.add(user)
+    db.flush()
+    welcome(db, user)
     db.commit()
     db.refresh(user)
     return start_session(db, user, request)
+
+
+def welcome(db: Session, user: models.User) -> None:
+    """A welcome email (not a bell notice: the bell is for things that need the person). Sent once the account is saved."""
+    if not user.email:
+        return
+    from app import mailer
+    text, html = mailer.render(
+        notices.first_name(user), "Welcome to HiveOut",
+        "Find fests and events near you, get a free entry pass in a tap, and keep every pass and registration in My passes.\n"
+        "Verify your student status in your profile to join fest teams and book student prices.",
+        "/fests", "Find a fest",
+    )
+    notices.queue_email(db, user.email, "Welcome to HiveOut", text, html)
 
 @router.post("/login", response_model=schemas.Token)
 def login(data: schemas.LoginEmail, request: Request, db: Session = Depends(get_db)):
@@ -247,12 +263,19 @@ def reset_password(data: schemas.ResetPassword, request: Request, db: Session = 
     row.used_at = now
     db.query(models.PasswordReset).filter(models.PasswordReset.user_id == user.id, models.PasswordReset.used_at.is_(None)).update({"used_at": now})
     revoke_user_sessions(db, user.id)  # anyone signed in with the old password is signed out
+    password_changed(db, user)
     db.commit()
     # A forgotten password usually came with failed tries: let them sign in straight away
     for key in [k for k in _failed_logins if k.endswith(f"|{(user.email or '').lower()}")]:
         _failed_logins.pop(key, None)
     _audit(db, request, "reset", user.email, user, True, "password_reset")
     return {"message": "Your password has been changed. Sign in with the new one.", "admin": user.role == models.RoleEnum.admin}
+
+
+def password_changed(db: Session, user: models.User) -> None:
+    notices.notify(db, user.id, "account", "Your password was changed",
+                   "The password for your HiveOut account was just changed, and other devices were signed out. "
+                   "If this was not you, use Forgot password on the sign-in page straight away.", link="/profile")
 
 
 # ─── Google sign-in ───────────────────────────────────────────────────────────
@@ -298,6 +321,8 @@ def google_sign_in(data: schemas.GoogleSignIn, request: Request, db: Session = D
             google_sub=sub, auth_provider=models.AuthProviderEnum.google,
         )
         db.add(user)
+        db.flush()
+        welcome(db, user)
         reason = "signed_up"
     elif not user.google_sub:
         # First time this account meets Google. Emails are not verified at sign-up, so someone else may have registered this
@@ -306,6 +331,9 @@ def google_sign_in(data: schemas.GoogleSignIn, request: Request, db: Session = D
         if user.hashed_password:
             user.hashed_password = None
             notice = "Your Google account is now linked. For your safety the old password was turned off. Use Forgot password to set a new one."
+        notices.notify(db, user.id, "account", "Google sign-in linked to your account",
+                       "Your HiveOut account can now be opened with Google. " + ("For your safety the old password was turned off; use Forgot password to set a new one. " if notice else "")
+                       + "If this was not you, reset your password and contact us.", link="/profile")
         revoke_user_sessions(db, user.id)
         reason = "linked"
     else:

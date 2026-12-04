@@ -116,32 +116,61 @@ def sync(db: Session, payment: models.Payment) -> str:
     return payment.status
 
 
+def _claim(db: Session, payment: models.Payment, now: datetime) -> bool:
+    """
+    Mark the payment as applied, unless another request already did. Only the request that wins this may act on the money.
+
+    The return page and the gateway's webhook usually ask about the same order at the same moment (and the page itself may ask
+    twice). Without this, the second one to arrive found the seat already paid by the first and refunded a good payment as a
+    double one. The update is atomic in the database, so of two at the same time exactly one sees a row change.
+    """
+    won = db.query(models.Payment).filter(models.Payment.id == payment.id, models.Payment.applied_at.is_(None)).update(
+        {"applied_at": now}, synchronize_session=False)
+    payment.applied_at = now if won else (payment.applied_at or now)
+    return bool(won)
+
+
+def _paid_by_another(db: Session, payment: models.Payment, reg: models.EventRegistration) -> bool:
+    """Was this seat already paid by a different payment that still stands? Only then is this one a double payment."""
+    for other in payments_of(db, reg, "paid").filter(models.Payment.id != payment.id, models.Payment.applied_at.isnot(None)).all():
+        if refundable_paise(other) > 0:
+            return True
+    return False
+
+
 def apply(db: Session, payment: models.Payment) -> None:
-    """The money is in: confirm what it paid for. Idempotent."""
+    """The money is in: confirm what it paid for. Idempotent, and safe when several requests confirm the same payment at once."""
     if payment.applied_at is not None:
         return
     now = datetime.utcnow()
+    if not _claim(db, payment, now):
+        return   # another request is applying (or has applied) this payment
     if payment.purpose == "registration":
         reg = db.get(models.EventRegistration, payment.registration_id) if payment.registration_id else None
+        if reg is not None:
+            db.refresh(reg)   # read the seat as it is now, not as this request first saw it
         if reg is not None and (not reg.fest_pass or reg.fest_pass.user_id != payment.user_id or reg.event_id != payment.event_id):
             reg = None   # the id now belongs to someone else's registration (ids can be reused): this one's seat is gone
         title = payment.event_title or "the event"
         if reg is not None and reg.awaiting_payment:
             reg.payment_status, reg.hold_expires_at = models.RegPaymentStatusEnum.paid, None
-            notices.notify(db, payment.user_id, "payment", f"Payment received: {title}", f"We received {_money(payment.amount_paise)} for {title}. You are registered.")
+            notices.notify(db, payment.user_id, "payment", f"Payment received: {title}", f"We received {_money(payment.amount_paise)} for {title}. You are registered.", link="/my-passes")
+        elif reg is not None and not _paid_by_another(db, payment, reg):
+            # Already marked paid, but by nothing else: this payment is what paid for it. Keep the money, the seat is theirs
+            reg.payment_status, reg.hold_expires_at = models.RegPaymentStatusEnum.paid, None
         else:
-            # The seat was released while they paid, or they paid twice: give the money back rather than keep it
+            # The seat was released while they paid, or they truly paid twice: give the money back rather than keep it
             why = "Your seat was released before the payment arrived" if reg is None else "You had already paid for this"
-            payment.applied_at = now
             refund_payment(db, payment, payment.amount_paise, why, None)
-            return
     elif payment.purpose == "contingent_fee":
+        if db.query(models.FeePayment).filter(models.FeePayment.contingent_id == payment.contingent_id,
+                                              models.FeePayment.reference == (payment.gateway_payment_id or payment.order_id)[:100]).first():
+            return   # already on the statement
         db.add(models.FeePayment(fest_id=payment.fest_id, contingent_id=payment.contingent_id, amount_paise=payment.amount_paise, received_on=date.today(), method="Online",
                                  reference=(payment.gateway_payment_id or payment.order_id)[:100], note="Paid online through HiveOut", recorded_by_id=None))
         c = db.get(models.Contingent, payment.contingent_id)
         if c is not None:
-            notices.notify(db, c.leader_user_id, "contingent", "We received your payment", f"Your payment of {_money(payment.amount_paise)} went through and is on your statement.")
-    payment.applied_at = now
+            notices.notify(db, c.leader_user_id, "contingent", "We received your payment", f"Your payment of {_money(payment.amount_paise)} went through and is on your statement.", link=notices.contingent_link(db.get(models.Fest, payment.fest_id)))
 
 
 # ─── refunds ─────────────────────────────────────────────────────────────────
@@ -170,7 +199,7 @@ def refund_payment(db: Session, payment: models.Payment, amount_paise: int, reas
             refund.status, refund.note = "failed", str(exc)[:300]
     title = payment.event_title or payment.description or "your payment"
     if refund.status != "failed":
-        notices.notify(db, payment.user_id, "payment", f"Refund on its way: {title}", f"{_money(amount_paise)} is being sent back to you ({reason}). It reaches your account in 5 to 7 working days.")
+        notices.notify(db, payment.user_id, "payment", f"Refund on its way: {title}", f"{_money(amount_paise)} is being sent back to you ({reason}). It reaches your account in 5 to 7 working days.", link="/my-passes")
     return refund
 
 
@@ -270,7 +299,7 @@ def release_expired(db: Session, event: Optional[models.Event] = None, fest_id: 
         who, ev = reg.fest_pass.user_id if reg.fest_pass else None, reg.event
         remove_registration(db, reg, "Your seat was released because the payment did not arrive in time")
         if who:
-            notices.notify(db, who, "payment", f"Your seat in {ev.title} was released", "The payment did not arrive within 30 minutes, so the seat went back. You can register again if there is room.")
+            notices.notify(db, who, "payment", f"Your seat in {ev.title} was released", "The payment did not arrive within 30 minutes, so the seat went back. You can register again if there is room.", link=f"/events/{ev.id}")
         events[ev.id] = ev
         released += 1
     for ev in events.values():

@@ -287,7 +287,7 @@ def allocate(slug: str, request_id: int, data: schemas.StayAllocationsIn, db: Se
     db.flush()
     db.refresh(r)
     if data.allocations and first:
-        notices.notify(db, r.contingent.leader_user_id, "contingent", "Your accommodation is arranged", f"{money.label(r.contingent)} has been given a place to stay for {r.nights} night{'s' if r.nights != 1 else ''}. The details and cost are on your page.")
+        notices.notify(db, r.contingent.leader_user_id, "contingent", "Your accommodation is arranged", f"{money.label(r.contingent)} has been given a place to stay for {r.nights} night{'s' if r.nights != 1 else ''}. The details and cost are on your page.", link=notices.contingent_link(fest))
     db.commit()
     db.refresh(r)
     return _request_out(r)
@@ -301,7 +301,7 @@ def decline(slug: str, request_id: int, data: schemas.StayDeclineIn, db: Session
     for a in list(r.allocations):
         db.delete(a)
     r.status, r.decision_note, r.decided_by_id, r.decided_at = "declined", data.note, user.id, datetime.utcnow()
-    notices.notify(db, r.contingent.leader_user_id, "contingent", "We could not arrange accommodation", f"The committee could not place {money.label(r.contingent)}. Reason: {data.note}")
+    notices.notify(db, r.contingent.leader_user_id, "contingent", "We could not arrange accommodation", f"The committee could not place {money.label(r.contingent)}. Reason: {data.note}", link=notices.contingent_link(fest))
     db.commit()
     db.refresh(r)
     return _request_out(r)

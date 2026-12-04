@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from app.database import get_db
-from app import models, payments, pricing, schemas, waitlist
+from app import alerts, models, payments, pricing, schemas, waitlist
 from app.auth.dependencies import get_current_user
 from app.permissions import is_fest_member, is_fest_staff
 from app.routes.event_questions import validate_answers
@@ -157,6 +157,8 @@ def register_for_event(
     db.add(registration)
     db.flush()
     _save_answers(db, registration, answers)
+    db.flush()
+    alerts.registration_made(db, registration)
     db.commit()
     db.refresh(registration)
     return registration
@@ -219,6 +221,8 @@ def create_team(event_id: int, data: schemas.TeamCreate, db: Session = Depends(g
     db.add(registration)
     db.flush()
     _save_answers(db, registration, answers)
+    db.flush()
+    alerts.registration_made(db, registration)
     db.commit()
     db.refresh(team)
     return _team_out(team, current_user, staff=False)
@@ -247,6 +251,9 @@ def join_team(data: schemas.TeamJoin, db: Session = Depends(get_db), current_use
     db.add(registration)
     db.flush()
     _save_answers(db, registration, answers)
+    db.flush()
+    alerts.registration_made(db, registration)
+    alerts.team_joined(db, team, current_user)
     db.commit()
     db.refresh(team)
     return _team_out(team, current_user, staff=False)
@@ -290,6 +297,7 @@ def _decide_team(team_id: int, approve: bool, db: Session, user: models.User) ->
         if not approve:
             payments.refund_for_registration(db, r, "Your registration was not approved", user.id)
     db.flush()
+    alerts.team_decided(db, team, approve)
     if not approve:
         waitlist.promote(db, event)
     db.commit()
@@ -506,6 +514,7 @@ def _decide(registration_id: int, approve: bool, db: Session, user: models.User)
     if not approve:
         payments.refund_for_registration(db, registration, "Your registration was not approved", user.id)
     db.flush()
+    alerts.registration_decided(db, registration, approve)
     if not approve:
         waitlist.promote(db, registration.event)   # turning someone down frees their seat
     db.commit()

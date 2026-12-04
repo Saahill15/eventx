@@ -83,6 +83,10 @@ class User(Base):
     can_host_city_events = Column(Boolean, nullable=False, default=False, server_default="0")
     google_sub      = Column(String(255), unique=True, nullable=True)   # the Google account linked to this one, if any
     terms_accepted_at = Column(DateTime, nullable=True)
+    # Which kinds of notice also come by email: {"events": true, "competition": false, ...}. Missing keys mean yes (see app.notices)
+    email_prefs      = Column(JSON, nullable=True)
+    # Fest announcements newer than this count as unread in the bell
+    announcements_seen_at = Column(DateTime, nullable=True)
     created_at       = Column(DateTime(timezone=True), server_default=func.now())
 
     interests         = relationship("UserInterest", back_populates="user")
@@ -195,6 +199,8 @@ class Event(Base):
     # A cancelled event stays visible (so registered students see why) but cannot be registered for
     cancelled_at  = Column(DateTime, nullable=True)
     cancel_reason = Column(String(500), nullable=True)
+    # When the day-before reminder went to everyone registered, so it goes only once
+    reminder_sent_at = Column(DateTime, nullable=True)
     # Why an admin turned down a city event, shown to its organiser
     reject_reason = Column(String(500), nullable=True)
 
@@ -798,9 +804,10 @@ class AccountNotice(Base):
     __tablename__ = "account_notices"
     id         = Column(Integer, primary_key=True, index=True)
     user_id    = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
-    kind       = Column(String(30), nullable=False)   # fest_invite | fest_invite_answer
+    kind       = Column(String(30), nullable=False)   # see app.notices.KINDS
     title      = Column(String(120), nullable=False)
     body       = Column(String(500), nullable=False)
+    link       = Column(String(300), nullable=True)   # a page on the site to open, such as /my-passes
     invite_id  = Column(Integer, ForeignKey("fest_invites.id"), nullable=True)
     created_at = Column(DateTime, nullable=False)
     read_at    = Column(DateTime, nullable=True)

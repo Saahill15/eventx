@@ -13,7 +13,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app import committee, models, schemas
+from app import alerts, committee, models, schemas
 from app.auth.dependencies import get_current_user
 from app.database import get_db
 from app.permissions import is_fest_member, is_fest_staff
@@ -109,6 +109,8 @@ def add_task(slug: str, data: schemas.TaskIn, db: Session = Depends(get_db), use
     )
     _set_status(task, data.status)
     db.add(task)
+    db.flush()
+    alerts.task_assigned(db, fest, task, user)
     db.commit()
     db.refresh(task)
     return task
@@ -149,11 +151,19 @@ def update_task(slug: str, task_id: int, data: schemas.TaskUpdate, db: Session =
     if "assignee_member_id" in updates or "committee_team_id" in updates:
         _check_links(db, fest, updates.get("assignee_member_id"), updates.get("committee_team_id"))
         if "assignee_member_id" in updates:
+            reassigned = updates["assignee_member_id"] and updates["assignee_member_id"] != task.assignee_member_id
             task.assignee_member_id = updates["assignee_member_id"]
+            if reassigned:
+                db.flush()
+                db.refresh(task)
+                alerts.task_assigned(db, fest, task, user)
         if "committee_team_id" in updates:
             task.committee_team_id = updates["committee_team_id"]
     if "status" in updates and updates["status"] is not None:
+        was_done = task.status == "done"
         _set_status(task, updates["status"])
+        if task.status == "done" and not was_done:
+            alerts.task_done(db, fest, task, user)
     db.commit()
     db.refresh(task)
     return task

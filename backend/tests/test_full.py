@@ -29,6 +29,10 @@ engine = create_engine(
 )
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
+# Work done after a response (emails, reminders) opens its own session: it must use the test database too
+import app.database as _database  # noqa: E402
+_database.SessionLocal = TestingSessionLocal
+
 
 def override_get_db():
     db = TestingSessionLocal()

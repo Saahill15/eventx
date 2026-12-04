@@ -2,10 +2,10 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app import models  # noqa: F401  (registers the tables with Base.metadata)
-from app import dev_mode
+from app import dev_mode, reminders
 from app.migrate import run_migrations
 from app.seed import seed
-from app.routes import auth, users, events, passes, admin, committees, colleges, fests, entry_passes, fest_events, gate, student, media, event_questions, announcements, short_links, transfers, event_import, invites, dev_switch, fest_teams, fest_tasks, fest_meetings, fest_schedule, contingents, fest_sponsors, dashboard, competition, cl_meets, contingent_entries, accommodation, contingent_fees, finance, ticketing, waitlist, certificates, shifts, payments
+from app.routes import auth, users, events, passes, admin, committees, colleges, fests, entry_passes, fest_events, gate, student, media, event_questions, announcements, short_links, transfers, event_import, invites, dev_switch, fest_teams, fest_tasks, fest_meetings, fest_schedule, contingents, fest_sponsors, dashboard, competition, cl_meets, contingent_entries, accommodation, contingent_fees, finance, ticketing, waitlist, certificates, shifts, payments, inbox
 
 IS_PRODUCTION = os.getenv("APP_ENV", "development") == "production"
 
@@ -58,6 +58,7 @@ app.include_router(announcements.notifications_router, prefix="/api/users/me", t
 app.include_router(transfers.router,     prefix="/api",             tags=["Fest transfers"])
 app.include_router(invites.router,       prefix="/api",             tags=["Team invitations"])
 app.include_router(invites.notices_router, prefix="/api/users/me",    tags=["Account notices"])
+app.include_router(inbox.router,         prefix="/api/users/me",    tags=["Notification centre"])
 app.include_router(event_import.router,  prefix="/api/fests",       tags=["Event import"])
 app.include_router(fest_teams.router,   prefix="/api/fests",       tags=["Committee structure"])
 app.include_router(fest_tasks.router,   prefix="/api/fests",       tags=["Committee tasks"])
@@ -93,6 +94,12 @@ if dev_mode.enabled():  # local development only: needs APP_ENV != production an
 def on_startup():
     run_migrations()
     seed()
+    reminders.start()
+
+
+@app.on_event("shutdown")
+def on_shutdown():
+    reminders.stop()
 
 @app.get("/")
 def root():

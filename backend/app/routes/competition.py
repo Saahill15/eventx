@@ -19,7 +19,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app import competition as comp
+from app import alerts, competition as comp
 from app import models, schemas
 from app.auth.dependencies import get_current_user, get_optional_user
 from app.database import get_db
@@ -132,6 +132,8 @@ def adjust(slug: str, data: schemas.AdjustIn, db: Session = Depends(get_db), use
     c = _contingent(db, fest, data.contingent_id)
     entry = models.PointsEntry(fest_id=fest.id, contingent_id=c.id, points=data.points, kind="adjustment", reason=data.reason, created_by_id=user.id)
     db.add(entry)
+    db.flush()
+    alerts.points_adjusted(db, fest, c, data.points, data.reason)
     db.commit()
     db.refresh(entry)
     return entry_out(entry)
@@ -173,11 +175,14 @@ def record_results(slug: str, event_id: int, data: schemas.EventResultsIn, db: S
             raise HTTPException(status_code=400, detail="A contingent can only appear once in a result")
         seen.add(r.contingent_id)
         _contingent(db, fest, r.contingent_id)
+    before = alerts.points_by_contingent(db, fest.id, event_id=event.id, kind="event_result")
     db.query(models.EventResult).filter(models.EventResult.event_id == event.id).delete(synchronize_session=False)
     for r in data.results:
         db.add(models.EventResult(event_id=event.id, contingent_id=r.contingent_id, place=r.place, note=r.note))
     db.flush()
     comp.rebuild_event_entries(db, event, user.id)
+    db.flush()
+    alerts.points_changed(db, fest, before, alerts.points_by_contingent(db, fest.id, event_id=event.id, kind="event_result"), f"results of {event.title}")
     db.commit()
     return _results_out(db, event)
 
@@ -305,6 +310,7 @@ def apply_penalty(slug: str, data: schemas.PenaltyIn, db: Session = Depends(get_
         db.add(models.PointsEntry(fest_id=fest.id, contingent_id=c.id, points=-points, kind="penalty", reason=f"Penalty{where}: {reason}"[:300], penalty_id=p.id, event_id=None, created_by_id=user.id))
     db.flush()
     _refresh_results_after_penalty(db, fest, event, user.id)
+    alerts.penalty_applied(db, fest, c, p, event)
     db.commit()
     db.refresh(p)
     return penalty_out(db, p)
@@ -334,6 +340,7 @@ def lift_penalty(slug: str, penalty_id: int, db: Session = Depends(get_db), user
     event = db.query(models.Event).filter(models.Event.id == p.event_id).first() if p.event_id else None
     if p.disqualified:
         _refresh_results_after_penalty(db, fest, event, user.id)
+    alerts.penalty_lifted(db, fest, p.contingent or db.get(models.Contingent, p.contingent_id), p)
     db.commit()
     return penalty_out(db, p)
 

@@ -112,7 +112,7 @@ def _issue(db: Session, fest: models.Fest, template: models.CertificateTemplate,
     db.add(c)
     db.flush()
     if user_id:
-        notices.notify(db, user_id, "certificate", f"Your certificate: {c.title}", f"{fest.name} has issued you a {c.title.lower()}" + (f" for {event.title}" if event else "") + ". Find it under My passes, or check it with the code " + c.code + ".")
+        notices.notify(db, user_id, "certificate", f"Your certificate: {c.title}", f"{fest.name} has issued you a {c.title.lower()}" + (f" for {event.title}" if event else "") + ". Find it under My passes, or check it with the code " + c.code + ".", link="/my-passes")
     return c
 
 

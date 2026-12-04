@@ -63,7 +63,7 @@ def _answer(db: Session, invite: models.FestInvite, user: models.User, accept: b
         db, invite.invited_by_id, "fest_invite_answer",
         title=f"{user.name} {verb} the team",
         body=f"{user.name} {verb} your invitation to {invite.fest.name}.",
-        invite_id=invite.id,
+        invite_id=invite.id, link=notices.manage_link(invite.fest, "team"),
     )
     db.commit()
     db.refresh(invite)

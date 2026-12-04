@@ -25,7 +25,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import competition as comp
-from app import models, schemas
+from app import alerts, models, schemas
 from app.auth.dependencies import get_current_user
 from app.database import get_db
 from app.permissions import is_fest_staff
@@ -242,11 +242,14 @@ def task_result(slug: str, meet_id: int, task_id: int, data: schemas.TaskResultI
             raise HTTPException(status_code=400, detail="A contingent can only appear once in a result")
         seen.add(a.contingent_id)
         _contingent(db, fest, a.contingent_id)
+    before = alerts.points_by_contingent(db, fest.id, meet_task_id=t.id)
     db.query(models.PointsEntry).filter(models.PointsEntry.meet_task_id == t.id).delete(synchronize_session=False)
     for a in data.awards:
         if a.points:
             reason = f"{m.title}: {t.title}" + (f" ({a.note})" if a.note else "")
             db.add(models.PointsEntry(fest_id=fest.id, contingent_id=a.contingent_id, points=a.points, kind="meet_task", reason=reason[:300], meet_task_id=t.id, created_by_id=user.id))
+    db.flush()
+    alerts.points_changed(db, fest, before, alerts.points_by_contingent(db, fest.id, meet_task_id=t.id), f"{m.title}: {t.title}")
     db.commit()
     return task_out(db, t)
 
@@ -376,6 +379,7 @@ def close_auction(slug: str, auction_id: int, db: Session = Depends(get_db), use
         if name.code:
             c.code = name.code
         db.add(models.PointsEntry(fest_id=fest.id, contingent_id=c.id, points=-amount, kind="auction", reason=f"Won the name “{name.name}” ({a.title})"[:300], auction_name_id=name.id, created_by_id=user.id))
+        alerts.auction_won(db, fest, c, name.name, amount, a.title)
     a.status, a.closed_at = "closed", datetime.utcnow()
     db.commit()
     db.refresh(a)

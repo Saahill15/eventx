@@ -4,11 +4,11 @@ from sqlalchemy.orm import Session
 from typing import List
 from app.fest_review import events_blocked_reason
 from app.database import get_db
-from app import models, payments, schemas, waitlist
+from app import alerts, models, payments, schemas, waitlist
 from app.money import to_paise
 from app.auth.dependencies import get_current_user, get_optional_user, require_organizer
 from app.permissions import can_host_city_events, can_view_event, fest_hosting_switched_off, is_fest_staff
-from app.routes.announcements import announce_cancellation
+from app.routes.announcements import announce_cancellation, announce_event
 
 router = APIRouter()
 
@@ -124,6 +124,7 @@ def create_event(data: schemas.EventCreate, db: Session = Depends(get_db), curre
 def update_event(
     event_id: int,
     data: schemas.EventUpdate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user=Depends(require_organizer),
 ):
@@ -228,6 +229,7 @@ def update_event(
     if event.event_type == models.EventTypeEnum.fest:
         _assert_fest_editable(db, event.fest_id, current_user)
 
+    before = {k: getattr(event, k) for k in alerts.CHANGE_WORDS}
     for field, value in updates.items():
         setattr(event, field, value)
 
@@ -273,6 +275,9 @@ def update_event(
         waitlist.promote(db, event)   # a bigger limit opens seats for the queue
     db.commit()
     db.refresh(event)
+    moved = alerts.event_change_text(event, before)
+    if moved and has_registrations:
+        announce_event(db, event, current_user, moved[0], moved[1], background_tasks)   # everyone registered is told
     return event
 
 
@@ -329,7 +334,10 @@ def cancel_event(event_id: int, data: schemas.CancelEvent, background_tasks: Bac
     if event.event_type == models.EventTypeEnum.fest:
         # Everyone who paid online is refunded in full; a failed refund stays on record for the committee to retry
         for reg in db.query(models.EventRegistration).filter(models.EventRegistration.event_id == event.id).all():
-            payments.refund_for_registration(db, reg, "The event was cancelled", current_user.id)
+            refund = payments.refund_for_registration(db, reg, "The event was cancelled", current_user.id)
+            if refund is not None and refund.status != "failed":
+                # The money went back, so the seat is no longer paid for: if the event comes back, they pay again to keep it
+                reg.payment_status = models.RegPaymentStatusEnum.unpaid
     db.commit()
     db.refresh(event)
     if event.event_type == models.EventTypeEnum.fest:
@@ -376,7 +384,7 @@ def _clear_event_links(db: Session, event_id: int) -> None:
 
 
 @router.post("/{event_id}/restore", response_model=schemas.EventOut)
-def restore_event(event_id: int, db: Session = Depends(get_db), current_user=Depends(require_organizer)):
+def restore_event(event_id: int, background_tasks: BackgroundTasks, db: Session = Depends(get_db), current_user=Depends(require_organizer)):
     """Undo a cancellation."""
     event = db.query(models.Event).filter(models.Event.id == event_id).first()
     if not event:
@@ -388,4 +396,8 @@ def restore_event(event_id: int, db: Session = Depends(get_db), current_user=Dep
     event.cancel_reason = None
     db.commit()
     db.refresh(event)
+    if event.event_type == models.EventTypeEnum.fest:
+        announce_event(db, event, current_user, f"Back on: {event.title}",
+                       f"{event.title} is no longer cancelled and your registration still stands. If you had paid online you were refunded, so pay again from My passes to keep your seat.",
+                       background_tasks)
     return event

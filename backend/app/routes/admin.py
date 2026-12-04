@@ -4,7 +4,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 from datetime import datetime
 from app.database import get_db
-from app import models, schemas
+from app import alerts, models, schemas
 from app.auth.dependencies import require_admin
 from app.auth.sessions import revoke_user_sessions
 from app.routes.student import verify_user
@@ -174,7 +174,12 @@ def set_user_active(
         raise HTTPException(status_code=400, detail="You cannot suspend your own account")
     if user.role == models.RoleEnum.admin:
         raise HTTPException(status_code=400, detail="Admin accounts cannot be suspended here")
+    changed = bool(user.is_active is not False) != bool(data.is_active)
+    if changed and not data.is_active:
+        alerts.account_suspended(db, user, False)   # told while the account can still receive email
     user.is_active = data.is_active
+    if changed and data.is_active:
+        alerts.account_suspended(db, user, True)
     if not data.is_active:
         revoke_user_sessions(db, user.id)
     db.commit()
@@ -233,6 +238,7 @@ def set_user_role(
         user.can_host_city_events = data.can_host_city_events
     if new_role == models.RoleEnum.organizer and user.role != models.RoleEnum.organizer:
         user.organizer_welcome_pending = True  # shown once, the next time they open the site
+    alerts.role_changed(db, user, new_role.value, user.role.value if user.role else "user")
     user.role = new_role
     if new_role == models.RoleEnum.user:
         revoke_user_sessions(db, user.id)  # losing access takes effect at once. Gaining it needs no new sign-in: the role is read on every request
@@ -355,6 +361,7 @@ def approve_fest(slug: str, data: Optional[schemas.ReviewNote] = None, db: Sessi
     missing = fest_missing(fest, events)
     if missing:
         raise HTTPException(status_code=400, detail={"message": "The fest is incomplete", "missing": missing})
+    alerts.fest_reviewed(db, fest, "approved", fest.review_note)
     db.commit()
     db.refresh(fest)
     return _review_view(db, fest)
@@ -364,6 +371,7 @@ def approve_fest(slug: str, data: Optional[schemas.ReviewNote] = None, db: Sessi
 def request_fest_changes(slug: str, data: schemas.ReviewDecision, db: Session = Depends(get_db), admin: models.User = Depends(require_admin)):
     """Send it back to the organiser: a note saying what to fix, and/or notes on the specific fields that need changing."""
     fest = _decide_fest(db, slug, admin, "changes_requested", data.note, data.fields)
+    alerts.fest_reviewed(db, fest, "changes_requested", data.note)
     db.commit()
     db.refresh(fest)
     return _review_view(db, fest)
@@ -373,6 +381,7 @@ def request_fest_changes(slug: str, data: schemas.ReviewDecision, db: Session = 
 def reject_fest(slug: str, data: schemas.ReviewDecision, db: Session = Depends(get_db), admin: models.User = Depends(require_admin)):
     """Decline the fest. The organiser sees the reason (and any flagged fields) and may fix things and submit again."""
     fest = _decide_fest(db, slug, admin, "rejected", data.note, data.fields)
+    alerts.fest_reviewed(db, fest, "rejected", data.note)
     db.commit()
     db.refresh(fest)
     return _review_view(db, fest)
@@ -392,6 +401,7 @@ def unpublish_fest(slug: str, data: schemas.ReviewDecision, db: Session = Depend
     fest.review_fields = [f.model_dump() for f in data.fields] if data.fields else None
     fest.reviewed_by = admin.id
     fest.reviewed_at = datetime.utcnow()
+    alerts.fest_reviewed(db, fest, "unpublished", data.note)
     db.commit()
     db.refresh(fest)
     return _review_view(db, fest)
@@ -486,6 +496,7 @@ def approve_verification(verification_id: int, db: Session = Depends(get_db), ad
     v = _decide(db, verification_id, admin)
     v.status = models.VerificationStatusEnum.approved
     verify_user(db, v.user, v.college_id)
+    alerts.student_decided(db, v.user_id, True, until=v.user.student_verified_until)
     db.commit()
     db.refresh(v)
     return _review_row(v)
@@ -496,6 +507,7 @@ def reject_verification(verification_id: int, data: schemas.RejectVerification, 
     v = _decide(db, verification_id, admin)
     v.status = models.VerificationStatusEnum.rejected
     v.reject_reason = data.reason
+    alerts.student_decided(db, v.user_id, False, reason=data.reason)
     db.commit()
     db.refresh(v)
     return _review_row(v)

@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app import models, schemas
+from app import alerts, models, schemas
 from app.auth.dependencies import get_current_user
 from app.permissions import is_fest_member
 
@@ -59,6 +59,8 @@ def claim_entry_pass(
         checked_in = False,
     )
     db.add(fest_pass)
+    db.flush()
+    alerts.pass_issued(db, fest_pass)
     db.commit()
     db.refresh(fest_pass)
     return fest_pass

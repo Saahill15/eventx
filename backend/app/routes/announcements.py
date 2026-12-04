@@ -15,9 +15,10 @@ from typing import List, Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app import models, schemas
+from app import mailer, models, notices, schemas
 from app.auth.dependencies import get_current_user, get_optional_user
-from app.database import SessionLocal, get_db
+from app import database
+from app.database import get_db
 from app.mailer import MailFailed, MailNotConfigured, send_email
 from app.permissions import can_view_fest, is_fest_staff
 
@@ -40,8 +41,11 @@ def _out(a: models.Announcement) -> schemas.AnnouncementOut:
     )
 
 
-def recipients(db: Session, fest: models.Fest, event: Optional[models.Event]) -> List[models.User]:
-    """People with registrations for the event, or everyone holding an approved pass for the fest."""
+def recipients(db: Session, fest: models.Fest, event: Optional[models.Event], important: bool = False) -> List[models.User]:
+    """
+    People with registrations for the event, or everyone holding an approved pass for the fest. Unless the message is important
+    (an event cancelled or moved), people who switched off announcement emails are left out.
+    """
     if event is not None:
         users = (
             db.query(models.User)
@@ -62,23 +66,23 @@ def recipients(db: Session, fest: models.Fest, event: Optional[models.Event]) ->
         )
     seen, out = set(), []
     for u in users:
-        if u.id not in seen and u.email and u.is_active is not False:
+        if u.id not in seen and u.email and u.is_active is not False and (important or notices.email_prefs(u).get("announcements", True)):
             seen.add(u.id)
             out.append(u)
     return out
 
 
-def _send_all(announcement_id: int, subject: str, text: str, addresses: List[str]) -> None:
+def _send_all(announcement_id: int, subject: str, text: str, addresses: List[str], html: Optional[str] = None) -> None:
     """Runs after the response: email everyone, then record how many went out."""
     sent = failed = 0
     for address in addresses:
         try:
-            send_email(address, subject, text)
+            send_email(address, subject, text, html)
             sent += 1
         except (MailFailed, MailNotConfigured) as exc:
             failed += 1
             log.warning("Could not email an announcement recipient: %s", exc.__class__.__name__)
-    db = SessionLocal()
+    db = database.SessionLocal()   # looked up now, so the tests can point it at their own database
     try:
         row = db.query(models.Announcement).filter(models.Announcement.id == announcement_id).first()
         if row:
@@ -92,22 +96,34 @@ def _email_text(fest: models.Fest, title: str, body: str) -> str:
     return f"{title}\n\n{body}\n\nFrom {fest.name} on HiveOut: {_site_url()}/fests/{fest.slug}"
 
 
-def _create(db: Session, fest: models.Fest, event: Optional[models.Event], author: models.User, title: str, body: str, email: bool, background: BackgroundTasks) -> models.Announcement:
+def _email_html(fest: models.Fest, event: Optional[models.Event], title: str, body: str) -> str:
+    link = f"/events/{event.id}" if event else f"/fests/{fest.slug}"
+    return mailer.render(None, title, body, link, "Open on HiveOut",
+                         f"From {fest.name}, because you hold a pass{' and registered for this event' if event else ''}. Choose which emails you get: {_site_url()}/notifications#settings")[1]
+
+
+def _create(db: Session, fest: models.Fest, event: Optional[models.Event], author: models.User, title: str, body: str, email: bool, background: BackgroundTasks, important: bool = False) -> models.Announcement:
     row = models.Announcement(fest_id=fest.id, event_id=event.id if event else None, author_id=author.id, title=title, body=body, email_requested=email, created_at=datetime.utcnow())
     db.add(row)
     db.commit()
     db.refresh(row)
     if email:
-        addresses = [u.email for u in recipients(db, fest, event)]
+        addresses = [u.email for u in recipients(db, fest, event, important)]
         if addresses:
-            background.add_task(_send_all, row.id, f"[{fest.name}] {title}", _email_text(fest, title, body), addresses)
+            background.add_task(_send_all, row.id, f"[{fest.name}] {title}", _email_text(fest, title, body), addresses, _email_html(fest, event, title, body))
     return row
 
 
-def announce_cancellation(db: Session, event: models.Event, author: models.User, background: BackgroundTasks) -> None:
+def announce_event(db: Session, event: models.Event, author: models.User, title: str, body: str, background: BackgroundTasks) -> None:
+    """An automatic, important message to everyone registered for an event: it was cancelled, restored or moved."""
     fest = db.query(models.Fest).filter(models.Fest.id == event.fest_id).first()
-    if fest:
-        _create(db, fest, event, author, f"Cancelled: {event.title}", event.cancel_reason or "This event has been cancelled.", True, background)
+    if fest and fest.status == models.FestStatusEnum.live:
+        _create(db, fest, event, author, title[:120], body[:2000], True, background, important=True)
+
+
+def announce_cancellation(db: Session, event: models.Event, author: models.User, background: BackgroundTasks) -> None:
+    announce_event(db, event, author, f"Cancelled: {event.title}",
+                   (event.cancel_reason or "This event has been cancelled.") + " Anyone who paid online is refunded in full.", background)
 
 
 @router.post("/{slug}/announcements", response_model=schemas.AnnouncementOut, status_code=201)
