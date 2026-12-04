@@ -198,6 +198,40 @@ def fest_stats(
 
 
 # ─── GET /fests/:slug/manage ─────────────────────────────────────────────────
+@router.get("/{slug}/manage/passes.csv")
+def export_fest_passes(
+    slug: str,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Every entry pass for the fest as a CSV file: who holds it, its state, and whether it was used at the gate."""
+    import csv, io
+    from fastapi import Response
+    from app.routes.fest_events import _csv_cell as cell
+    fest = db.query(models.Fest).filter(models.Fest.slug == slug).first()
+    if not fest:
+        raise HTTPException(status_code=404, detail="Fest not found")
+    _require_fest_privileged(fest, current_user, db)
+
+    rows = (db.query(models.FestPass, models.User)
+            .join(models.User, models.User.id == models.FestPass.user_id)
+            .filter(models.FestPass.fest_id == fest.id).order_by(models.FestPass.created_at).all())
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Name", "Email", "College", "Pass", "Entered", "Entered at", "Pass taken at"])
+    colleges = dict(db.query(models.College.id, models.College.name).all())
+    for p, u in rows:
+        w.writerow([
+            cell(" ".join(x for x in [u.first_name, u.last_name] if x)), cell(u.email),
+            cell(colleges.get(u.college_id)),
+            p.status.value if p.status else "", "yes" if p.checked_in else "no",
+            p.checked_in_at.strftime("%Y-%m-%d %H:%M") if p.checked_in_at else "",
+            p.created_at.strftime("%Y-%m-%d %H:%M") if p.created_at else "",
+        ])
+    return Response(content=buf.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="{fest.slug}-passes.csv"'})
+
+
 @router.get("/{slug}/manage", response_model=schemas.FestManageOut)
 def manage_fest(
     slug: str,

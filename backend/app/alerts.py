@@ -45,6 +45,39 @@ def registration_made(db: Session, reg: models.EventRegistration) -> None:
     else:
         return
     notices.notify(db, uid, "registration", title, body, link="/my-passes", action="See my registrations")
+    if reg.approval_status == models.RegApprovalStatusEnum.pending:
+        approval_needed(db, event)
+
+
+def approval_needed(db: Session, event: models.Event) -> None:
+    """Tell the fest's director and core team that a registration is waiting for them. One unread notice per event at a
+    time: while it sits unread it says how many are waiting, instead of a new notice for every registration."""
+    if event.event_type != models.EventTypeEnum.fest or not event.fest_id:
+        return
+    fest = db.query(models.Fest).filter(models.Fest.id == event.fest_id).first()
+    if not fest:
+        return
+    waiting = db.query(models.EventRegistration).filter(
+        models.EventRegistration.event_id == event.id,
+        models.EventRegistration.approval_status == models.RegApprovalStatusEnum.pending,
+    ).count()
+    link = f"/dashboard/fests/{fest.slug}#registrations"
+    title = f"{waiting} waiting for approval: {event.title}" if waiting > 1 else f"A registration needs approval: {event.title}"
+    body = f"{event.title} at {fest.name} takes registrations by approval. Approve or turn them down so people know where they stand."
+    staff = [m.user_id for m in db.query(models.FestMember).filter(
+        models.FestMember.fest_id == fest.id,
+        models.FestMember.role.in_([models.FestMemberRoleEnum.owner, models.FestMemberRoleEnum.core]),
+    ).all()]
+    for uid in staff:
+        open_notice = db.query(models.AccountNotice).filter(
+            models.AccountNotice.user_id == uid, models.AccountNotice.kind == "approval",
+            models.AccountNotice.link == link, models.AccountNotice.read_at.is_(None),
+            models.AccountNotice.body == body,
+        ).first()
+        if open_notice:
+            open_notice.title = title[:120]   # update the count quietly; no second email
+            continue
+        notices.notify(db, uid, "approval", title, body, link=link, action="Review registrations")
 
 
 def registration_decided(db: Session, reg: models.EventRegistration, approved: bool) -> None:

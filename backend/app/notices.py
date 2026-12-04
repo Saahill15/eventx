@@ -46,7 +46,7 @@ KINDS: Dict[str, str] = {
     # committee members
     "fest_invite": "committee", "fest_invite_answer": "committee", "task": "committee", "meeting": "committee",
     "shift": "committee", "finance": "committee", "transfer": "committee", "fest_review": "committee",
-    "fest_submitted": "committee",
+    "fest_submitted": "committee", "approval": "committee",
     # the account itself
     "student": ACCOUNT, "account": ACCOUNT,
     # a message from HiveOut itself, sent by an admin

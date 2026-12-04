@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CalendarDays, MapPin } from "lucide-react";
-import { api, mediaSrc } from "@/lib/api";
+import { api, downloadFile, mediaSrc } from "@/lib/api";
 import type { College, Contingent, ContingentSettings, FestManage, FestMeetingSummary, FestStats, FestTask, Org } from "@/lib/types";
 import { daysLabel, formatDay } from "@/lib/format";
 import { Pill } from "@/components/ui/bits";
@@ -71,7 +71,7 @@ export function FestGlance({ fest, stats, goTo }: { fest: FestManage; stats: Fes
 
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(11.5rem,1fr))]">
         <Stat label="Events" value={eventCount} hint={days ? `over ${daysLabel(days)}` : undefined} onClick={() => goTo("events")} />
-        <Stat label="Entry passes" value={stats?.passes_issued ?? "…"} hint={stats ? `${stats.passes_checked_in} checked in` : undefined} />
+        <Stat label="Entry passes" value={stats?.passes_issued ?? "…"} hint={stats ? `${stats.passes_checked_in} checked in · click to download the list` : undefined} onClick={stats?.passes_issued ? () => { downloadFile(`/api/fests/${fest.slug}/manage/passes.csv`, `${fest.slug}-passes.csv`).catch(() => window.alert("Could not download the pass list.")); } : undefined} />
         <Stat label="Registrations to approve" value={pending} tone="alert" onClick={pending ? () => goTo("registrations") : undefined} />
         <Stat label="Committee" value={g.org?.members.length ?? "…"} hint={g.org ? `${g.org.teams.length} team${g.org.teams.length === 1 ? "" : "s"}` : undefined} onClick={() => goTo("team")} />
         <Stat label="Open tasks" value={g.tasks ? open.length : "…"} hint={overdue ? `${overdue} overdue` : g.tasks ? "none overdue" : undefined} tone={overdue ? "alert" : "plain"} onClick={() => goTo("tasks")} />
